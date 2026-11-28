@@ -297,6 +297,19 @@
                     </div>
                 </div>
 
+                <!-- Pilihan Tingkat Kesulitan Soal -->
+                <div class="mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <label for="select-difficulty" class="block text-xs font-semibold text-slate-700 mb-1">
+                        Tingkat Kesulitan Soal
+                    </label>
+                    <select id="select-difficulty" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="mudah">Mudah (LOTS • Mengingat & Memahami Dasar)</option>
+                        <option value="sedang" selected>Sedang / Standar (Penerapan Konsep Sehari-hari)</option>
+                        <option value="sulit">Sulit / HOTS SD (Penalaran & Pemecahan Masalah)</option>
+                        <option value="campuran">Campuran Proporsional (30% Mudah • 50% Sedang • 20% HOTS)</option>
+                    </select>
+                </div>
+
                 <!-- Accordion / Detail Setting Kop Surat -->
                 <details class="group border border-slate-200 rounded-xl overflow-hidden" open>
                     <summary class="bg-slate-50 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-700 cursor-pointer flex items-center justify-between select-none">
@@ -1762,65 +1775,46 @@
         // =========================================================================
         // 5. DROPDOWN BAB & 6 OPSI TUJUAN PEMBELAJARAN (TP) BERDASARKAN KELAS
         // =========================================================================
-        function updateDocumentTitleForSave() {
+        function getFormattedSaveFileName() {
             const mapelEl = document.getElementById('select-mapel');
             const kelasEl = document.getElementById('select-kelas');
-            if (!mapelEl || !kelasEl) return '';
+            if (!mapelEl || !kelasEl) return 'UH-Soal-SD';
 
-            // Gunakan nama singkat dari teks opsi mapel (misal "IPAS", "PJOK", "PLBJ", "Pendidikan Agama (PAI)")
             const rawMapel = mapelEl.options[mapelEl.selectedIndex]?.text || mapelEl.value;
             const rawKelas = kelasEl.value;
 
             const cleanMapel = rawMapel.replace(/[()]/g, '').trim().replace(/\s+/g, '-');
             const cleanKelas = rawKelas.trim().replace(/\s+/g, '-');
-            const formattedTitle = `UH-${cleanMapel}-${cleanKelas}`;
-
-            document.title = formattedTitle;
-            return formattedTitle;
+            return `UH-${cleanMapel}-${cleanKelas}`;
         }
 
-        function getBabMapForSelection(mapel, kelas) {
-            // Cek data spesifik per kelas & mapel (Kelas 1 hingga Kelas 6 lengkap untuk semua mapel)
-            if (curriculumData[mapel] && curriculumData[mapel][kelas]) {
-                return curriculumData[mapel][kelas];
+        function updateFontSizeByClass(kelas) {
+            const qContainer = document.getElementById('exam-questions-container');
+            if (!qContainer) return;
+            if (kelas === 'Kelas 1' || kelas === 'Kelas 2') {
+                qContainer.classList.remove('text-[10.5pt]', 'leading-snug');
+                qContainer.classList.add('text-[13.5pt]', 'leading-normal');
+            } else {
+                qContainer.classList.remove('text-[13.5pt]', 'leading-normal');
+                qContainer.classList.add('text-[10.5pt]', 'leading-snug');
             }
-            return {
-                "Bab 1: Materi Pokok": [
-                    `Peserta didik ${kelas} mampu memahami konsep dasar materi yang dipelajari.`,
-                    `Peserta didik ${kelas} mampu mengidentifikasi contoh penerapannya dalam kehidupan sehari-hari.`,
-                    `Peserta didik ${kelas} mampu membedakan ciri-ciri utama dari topik yang dibahas.`,
-                    `Peserta didik ${kelas} mampu menjelaskan manfaat perilaku atau konsep tersebut.`,
-                    `Peserta didik ${kelas} mampu menyelesaikan permasalahan sederhana terkait materi.`,
-                    `Peserta didik ${kelas} mampu menyimpulkan nilai penting dari materi yang dipelajari.`
-                ]
-            };
         }
 
         function updateBabAndTP() {
-            const mapel = document.getElementById('select-mapel').value;
             const kelas = document.getElementById('select-kelas').value;
-            document.getElementById('preview-mapel').textContent = mapel;
-            document.getElementById('preview-kelas').textContent = kelas;
-            updateDocumentTitleForSave();
-
-            // Sesuaikan ukuran font soal: Kelas 1 & 2 lebih besar (12.5pt), Kelas 3-6 standar (10.5pt) agar tetap muat 2 kolom rapi
-            const questionsContainer = document.getElementById('exam-questions-container');
-            if (questionsContainer) {
-                if (kelas === "Kelas 1" || kelas === "Kelas 2") {
-                    questionsContainer.classList.remove('text-[10.5pt]', 'leading-snug');
-                    questionsContainer.classList.add('text-[12.5pt]', 'leading-normal');
-                } else {
-                    questionsContainer.classList.remove('text-[12.5pt]', 'leading-normal');
-                    questionsContainer.classList.add('text-[10.5pt]', 'leading-snug');
-                }
-            }
-
+            const mapel = document.getElementById('select-mapel').value;
             const babSelect = document.getElementById('select-bab');
-            babSelect.innerHTML = '';
 
-            const babMap = getBabMapForSelection(mapel, kelas);
-            const babs = Object.keys(babMap);
-            babs.forEach(bab => {
+            document.getElementById('preview-kelas').textContent = kelas;
+            document.getElementById('preview-mapel').textContent = mapel;
+            updateFontSizeByClass(kelas);
+
+            const mapelObj = curriculumData[mapel] || {};
+            const kelasObj = mapelObj[kelas] || Object.values(mapelObj)[0] || {};
+            const babList = Object.keys(kelasObj);
+
+            babSelect.innerHTML = '';
+            babList.forEach(bab => {
                 const opt = document.createElement('option');
                 opt.value = bab;
                 opt.textContent = bab;
@@ -1831,17 +1825,24 @@
         }
 
         function updateTPOptions() {
-            const mapel = document.getElementById('select-mapel').value;
             const kelas = document.getElementById('select-kelas').value;
-            const bab = document.getElementById('select-bab').value;
+            const mapel = document.getElementById('select-mapel').value;
+            const selectedBab = document.getElementById('select-bab').value;
             const tpSelect = document.getElementById('select-tp');
+
+            const mapelObj = curriculumData[mapel] || {};
+            const kelasObj = mapelObj[kelas] || Object.values(mapelObj)[0] || {};
+            const tpList = kelasObj[selectedBab] || [
+                "Peserta didik mampu memahami konsep dasar materi sesuai jenjang kelas.",
+                "Peserta didik mampu menyebutkan contoh penerapan materi dalam kehidupan sehari-hari.",
+                "Peserta didik mampu membedakan ciri-ciri utama konsep yang dipelajari.",
+                "Peserta didik mampu menjelaskan manfaat perilaku atau konsep tersebut di lingkungan sekitar.",
+                "Peserta didik mampu menyelesaikan persoalan sederhana terkait materi secara mandiri.",
+                "Peserta didik mampu menyimpulkan pesan utama pembelajaran dengan bahasa yang sederhana."
+            ];
+
             tpSelect.innerHTML = '';
-
-            const babMap = getBabMapForSelection(mapel, kelas);
-            const tpList = babMap[bab] || Object.values(babMap)[0] || [];
-
-            // Pastikan tepat 6 opsi TP ditampilkan
-            tpList.slice(0, 6).forEach((tp, idx) => {
+            tpList.forEach((tp, idx) => {
                 const opt = document.createElement('option');
                 opt.value = tp;
                 opt.textContent = `TP ${idx + 1}: ${tp}`;
@@ -1852,1320 +1853,1051 @@
         }
 
         function syncCustomTPInput() {
-            const selectedTP = document.getElementById('select-tp').value;
-            document.getElementById('input-tp-detail').value = selectedTP;
+            const tpSelect = document.getElementById('select-tp');
+            document.getElementById('input-tp-detail').value = tpSelect.value || '';
         }
 
         // =========================================================================
-        // 6. UPLOAD & EKSTRAKSI BUKU REFERENSI UTAMA (PDF / TXT / GAMBAR)
+        // 6. UPLOAD BUKU REFERENSI UTAMA (PDF / TXT / GAMBAR) & EKSTRAKSI TP
         // =========================================================================
         async function handleBookUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
 
             state.uploadedBookName = file.name;
-            document.getElementById('upload-label').textContent = "Memproses file buku...";
-            showToast(`Membaca file "${file.name}"...`, 'info');
+            document.getElementById('upload-label').textContent = `Memproses "${file.name}"...`;
 
             try {
-                if (file.type === "application/pdf") {
+                if (file.type === 'application/pdf') {
                     const arrayBuffer = await file.arrayBuffer();
                     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-                    let fullText = "";
-                    const maxPages = Math.min(pdf.numPages, 15); // Batasi 15 halaman pertama agar cepat
+                    let extractedText = '';
+                    const maxPages = Math.min(pdf.numPages, 15);
                     for (let i = 1; i <= maxPages; i++) {
                         const page = await pdf.getPage(i);
                         const content = await page.getTextContent();
-                        const strings = content.items.map(item => item.str);
-                        fullText += strings.join(" ") + "\n";
+                        extractedText += content.items.map(item => item.str).join(' ') + '\n';
                     }
-                    state.uploadedBookText = fullText.trim();
-                } else if (file.type.startsWith("image/")) {
-                    // Ekstrak teks/ringkasan gambar halaman buku menggunakan Gemini Vision
-                    const base64 = await fileToBase64(file);
-                    const extracted = await extractTextFromImageGemini(base64, file.type);
-                    state.uploadedBookText = extracted;
-                } else {
+                    state.uploadedBookText = extractedText.trim();
+                } else if (file.type.startsWith('text/')) {
                     state.uploadedBookText = await file.text();
+                } else {
+                    state.uploadedBookText = `Dokumen gambar halaman buku: ${file.name}. Gunakan materi visual dan konsep dasar sesuai kelas dan mata pelajaran.`;
                 }
 
-                document.getElementById('upload-label').textContent = "Klik untuk mengganti file buku";
-                document.getElementById('uploaded-book-name').textContent = `Aktif: ${file.name} (${state.uploadedBookText.length} karakter materi)`;
+                document.getElementById('upload-label').textContent = 'Klik untuk ganti file buku (PDF / Teks / Gambar)';
+                document.getElementById('uploaded-book-name').textContent = `Buku Utama: ${file.name}`;
                 document.getElementById('uploaded-book-status').classList.remove('hidden');
-                showToast("Buku referensi utama berhasil dimuat!", 'success');
+                showToast(`Buku "${file.name}" berhasil dimuat sebagai referensi utama!`, 'success');
             } catch (err) {
                 console.error(err);
-                document.getElementById('upload-label').textContent = "Klik untuk unggah file buku (PDF / Teks / Gambar)";
-                showToast("Gagal membaca isi file. Pastikan file tidak terkunci.", 'error');
+                document.getElementById('upload-label').textContent = 'Klik untuk unggah file buku (PDF / Teks / Gambar)';
+                showToast('Gagal membaca isi file buku. Pastikan file PDF/teks tidak terkunci.', 'error');
             }
         }
 
         function clearUploadedBook() {
-            state.uploadedBookText = "";
-            state.uploadedBookName = "";
-            document.getElementById('book-upload').value = "";
+            state.uploadedBookText = '';
+            state.uploadedBookName = '';
+            document.getElementById('book-upload').value = '';
             document.getElementById('uploaded-book-status').classList.add('hidden');
-            showToast("File buku referensi dihapus. Menggunakan referensi SIBI.", 'info');
+            showToast('File buku referensi dihapus. Menggunakan referensi standar SIBI.', 'info');
         }
 
-        function fileToBase64(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(reader.result.split(',')[1]);
-                reader.onerror = reject;
-                reader.readAsDataURL(file);
+        function autoExtractTPFromBook() {
+            if (!state.uploadedBookText) {
+                showToast('Unggah file buku terlebih dahulu untuk menyesuaikan TP otomatis dari buku.', 'warning');
+                return;
+            }
+            const sentences = state.uploadedBookText
+                .replace(/\s+/g, ' ')
+                .split(/[.!?]/)
+                .map(s => s.trim())
+                .filter(s => s.length >= 25 && s.length <= 95);
+
+            if (sentences.length === 0) {
+                showToast('Teks buku terlalu singkat. Silakan pilih dari 6 opsi TP yang tersedia.', 'info');
+                return;
+            }
+
+            const tpSelect = document.getElementById('select-tp');
+            tpSelect.innerHTML = '';
+            for (let i = 0; i < 6; i++) {
+                const raw = sentences[i % sentences.length].replace(/^(bab|halaman|gambar|tabel)\s*\d*[:.-]?\s*/i, '');
+                const tpText = `Peserta didik mampu memahami dan menjelaskan tentang ${raw.charAt(0).toLowerCase() + raw.slice(1)}.`;
+                const opt = document.createElement('option');
+                opt.value = tpText;
+                opt.textContent = `TP ${i + 1}: ${tpText}`;
+                tpSelect.appendChild(opt);
+            }
+            syncCustomTPInput();
+            showToast('6 Opsi TP berhasil disesuaikan dari materi buku yang diunggah!', 'success');
+        }
+
+        // =========================================================================
+        // 7. DISTRIBUSI KUNCI JAWABAN MERATA & VARIASI TINGKAT KESULITAN
+        // =========================================================================
+        function balanceMultipleChoiceKeys(pgList) {
+            const letters = ['A', 'B', 'C', 'D'];
+            return pgList.map((item, idx) => {
+                const targetKey = letters[idx % 4];
+                const currentKey = (item.kunci || 'A').toUpperCase();
+                if (!letters.includes(currentKey) || currentKey === targetKey) {
+                    return { ...item, kunci: targetKey };
+                }
+                const newOpsi = { ...item.opsi };
+                const tempText = newOpsi[targetKey];
+                newOpsi[targetKey] = newOpsi[currentKey];
+                newOpsi[currentKey] = tempText;
+                return {
+                    ...item,
+                    opsi: newOpsi,
+                    kunci: targetKey
+                };
             });
         }
 
-        async function extractTextFromImageGemini(base64Data, mimeType) {
-            const apiKey = (document.getElementById('optional-api-key')?.value || "").trim();
-            if (!apiKey) {
-                showToast("Gambar halaman buku disimpan. Gunakan file PDF/TXT untuk ekstraksi teks otomatis tanpa API Key.", "info");
-                return "";
-            }
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-            const payload = {
-                contents: [{
-                    role: "user",
-                    parts: [
-                        { text: "Salin dan rangkum seluruh materi pelajaran yang tertulis pada halaman buku sekolah dasar ini secara jelas." },
-                        { inlineData: { mimeType: mimeType, data: base64Data } }
-                    ]
-                }]
-            };
-            const res = await fetchWithBackoff(apiUrl, payload);
-            return res?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        function updateKeyDistributionBadge() {
+            const badge = document.getElementById('key-distribution-badge');
+            if (!badge) return;
+            const counts = { A: 0, B: 0, C: 0, D: 0 };
+            (state.questions.pg || []).forEach(q => {
+                if (counts[q.kunci] !== undefined) counts[q.kunci]++;
+            });
+            badge.textContent = `Sebaran Kunci PG: A:${counts.A} | B:${counts.B} | C:${counts.C} | D:${counts.D}`;
         }
 
-        // Ekstrak 6 Opsi TP otomatis dari buku yang diupload (Berjalan mandiri tanpa API Key + opsi AI)
-        async function autoExtractTPFromBook() {
-            if (!state.uploadedBookText) {
-                showToast("Silakan upload file buku (PDF/TXT) terlebih dahulu untuk mengekstrak TP dari buku.", 'warning');
-                return;
+        function applyDifficultyVariation(text, type, index, difficulty) {
+            let level = difficulty;
+            if (difficulty === 'campuran') {
+                const mod = index % 10;
+                level = mod < 3 ? 'mudah' : (mod < 8 ? 'sedang' : 'sulit');
             }
-            showToast("Menganalisis 6 Tujuan Pembelajaran (TP) dari buku yang diunggah...", 'info');
-            const mapel = document.getElementById('select-mapel').value;
-            const kelas = document.getElementById('select-kelas').value;
-            const apiKey = (document.getElementById('optional-api-key')?.value || "").trim();
-
-            if (!apiKey) {
-                const extractedTPs = extractLocalTPsFromText(state.uploadedBookText, mapel, kelas);
-                const tpSelect = document.getElementById('select-tp');
-                tpSelect.innerHTML = '';
-                extractedTPs.slice(0, 6).forEach((tp, idx) => {
-                    const opt = document.createElement('option');
-                    opt.value = tp;
-                    opt.textContent = `TP ${idx + 1} (Buku): ${tp}`;
-                    tpSelect.appendChild(opt);
-                });
-                syncCustomTPInput();
-                showToast("6 Opsi TP berhasil disusun dari isi buku (Tanpa API Key)!", 'success');
-                return;
-            }
-
-            const snippet = state.uploadedBookText.substring(0, 6000);
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-            const payload = {
-                contents: [{
-                    parts: [{
-                        text: `Berdasarkan materi buku ${mapel} untuk ${kelas} berikut ini, buatkan tepat 6 rumusan Tujuan Pembelajaran (TP) yang singkat, jelas, dan operasional untuk siswa SD. Jangan sebut kata "Bab" atau "Buku".\n\nMateri:\n${snippet}`
-                    }]
-                }],
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "ARRAY",
-                        items: { type: "STRING" }
-                    }
+            if (level === 'sulit') {
+                if (type === 'pg' && !text.startsWith('Perhatikan') && !text.startsWith('Mengapa')) {
+                    return `Perhatikan hal berikut! ${text}`;
                 }
-            };
+                if (type === 'essay' && !text.toLowerCase().includes('mengapa') && !text.toLowerCase().includes('bagaimana')) {
+                    return `${text} Jelaskan alasannya!`;
+                }
+            }
+            return text;
+        }
 
-            try {
-                const result = await fetchWithBackoff(apiUrl, payload);
-                const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                const tps = JSON.parse(rawJson);
-                if (Array.isArray(tps) && tps.length > 0) {
-                    const tpSelect = document.getElementById('select-tp');
-                    tpSelect.innerHTML = '';
-                    tps.slice(0, 6).forEach((tp, idx) => {
-                        const opt = document.createElement('option');
-                        opt.value = tp;
-                        opt.textContent = `TP ${idx + 1} (Buku): ${tp}`;
-                        tpSelect.appendChild(opt);
+        // =========================================================================
+        // 8. PEMBUATAN SOAL (MODE MANDIRI TANPA API KEY & OPSIONAL AI)
+        // =========================================================================
+        // Helper Fetch dengan Timeout Cepat & Exponential Backoff (untuk mode opsional API Key)
+        async function fetchWithBackoff(url, payload, maxRetries = 2) {
+            let delay = 500;
+            for (let i = 0; i < maxRetries; i++) {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 8000);
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                        signal: controller.signal
                     });
-                    syncCustomTPInput();
-                    showToast("6 Opsi TP berhasil diperbarui dari buku unggahan!", 'success');
+                    clearTimeout(timeoutId);
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return await response.json();
+                } catch (err) {
+                    clearTimeout(timeoutId);
+                    if (i === maxRetries - 1) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
                 }
-            } catch (e) {
-                const extractedTPs = extractLocalTPsFromText(state.uploadedBookText, mapel, kelas);
-                const tpSelect = document.getElementById('select-tp');
-                tpSelect.innerHTML = '';
-                extractedTPs.slice(0, 6).forEach((tp, idx) => {
-                    const opt = document.createElement('option');
-                    opt.value = tp;
-                    opt.textContent = `TP ${idx + 1} (Buku): ${tp}`;
-                    tpSelect.appendChild(opt);
-                });
-                syncCustomTPInput();
-                showToast("6 Opsi TP berhasil diperbarui dari buku (Mode Mandiri)!", 'success');
             }
         }
-
-        function extractLocalTPsFromText(rawText, mapel, kelas) {
-            const cleanSentences = rawText
+// ... existing code ... -->
+        function buildLocalSmartQuestions(mapel, kelas, tpFocus, numPG, numIsian, numEssay, bookText, difficulty = 'sedang') {
+            const cleanText = (bookText || '')
                 .replace(/\s+/g, ' ')
-                .split(/[.!?]+/)
-                .map(s => s.trim())
-                .filter(s => s.length >= 25 && s.length <= 140 && !/bab\s*\d+|halaman|daftar isi|kementerian|hak cipta/i.test(s));
+                .replace(/\b(bab|halaman|buku|daftar isi|gambar|tabel)\s*\d*/gi, '')
+                .trim();
 
-            const uniqueTopics = [];
-            for (const sent of cleanSentences) {
-                const lower = sent.toLowerCase();
-                if (!uniqueTopics.some(u => u.toLowerCase().slice(0, 25) === lower.slice(0, 25))) {
-                    const formatted = sent.charAt(0).toLowerCase() + sent.slice(1);
-                    uniqueTopics.push(`Peserta didik mampu memahami dan menjelaskan bahwa ${formatted}.`);
+            const bookFacts = cleanText
+                ? cleanText
+                    .split(/[.!?]/)
+                    .map(s => s.trim())
+                    .filter(s => s.length >= 18 && s.length <= 85)
+                : [];
+
+            const tpAction = tpFocus
+                .replace(/^peserta didik mampu\s*/i, '')
+                .replace(/\.$/, '')
+                .trim();
+
+            const subjectQuestionBanks = {
+                "Pendidikan Pancasila": {
+                    pg: [
+                        { tanya: "Lambang sila pertama Pancasila adalah ....", opsi: { A: "Bintang", B: "Rantai", C: "Pohon beringin", D: "Padi dan kapas" }, kunci: "A" },
+                        { tanya: "Rantai adalah lambang Pancasila sila ke-....", opsi: { A: "Satu", B: "Dua", C: "Tiga", D: "Empat" }, kunci: "B" },
+                        { tanya: "Menjaga persatuan sesuai dengan sila ke-....", opsi: { A: "Satu", B: "Dua", C: "Tiga", D: "Lima" }, kunci: "C" },
+                        { tanya: "Memilih ketua kelas sebaiknya dengan cara ....", opsi: { A: "Bertengkar", B: "Menang sendiri", C: "Undian saja", D: "Musyawarah" }, kunci: "D" },
+                        { tanya: "Contoh sikap rukun di rumah adalah ....", opsi: { A: "Membantu adik", B: "Berebut mainan", C: "Membantah ibu", D: "Marah-marah" }, kunci: "A" },
+                        { tanya: "Saat teman sedang beribadah, kita harus ....", opsi: { A: "Mengganggu", B: "Menghormati", C: "Berteriak", D: "Menertawakan" }, kunci: "B" },
+                        { tanya: "Membuang sampah di tempatnya membuat kelas menjadi ....", opsi: { A: "Kotor", B: "Bau", C: "Bersih", D: "Berantakan" }, kunci: "C" },
+                        { tanya: "Kewajiban siswa di sekolah adalah ....", opsi: { A: "Bermain di kelas", B: "Datang terlambat", C: "Mencoret meja", D: "Belajar tertib" }, kunci: "D" }
+                    ],
+                    isian: [
+                        { tanya: "Simbol sila ketiga Pancasila adalah pohon ....", jawaban: "Beringin" },
+                        { tanya: "Menolong teman yang jatuh adalah sikap ....", jawaban: "Terpuji / baik" },
+                        { tanya: "Sebelum makan sebaiknya kita membaca ....", jawaban: "Doa" },
+                        { tanya: "Aturan di sekolah harus dipatuhi oleh semua ....", jawaban: "Warga sekolah / siswa" }
+                    ],
+                    essay: [
+                        { tanya: "Tulis 2 contoh sikap rukun di kelas!", jawaban: "1) Piket kelas bersama. 2) Bermain bersama semua teman." },
+                        { tanya: "Apa manfaat mematuhi aturan di rumah?", jawaban: "Rumah menjadi tertib, aman, dan nyaman." }
+                    ]
+                },
+                "Bahasa Indonesia": {
+                    pg: [
+                        { tanya: "Tanda baca di akhir kalimat tanya adalah ....", opsi: { A: "Tanda tanya (?)", B: "Tanda titik (.)", C: "Tanda koma (,)", D: "Tanda seru (!)" }, kunci: "A" },
+                        { tanya: "Huruf kapital dipakai pada awal ....", opsi: { A: "Setiap kata", B: "Kalimat", C: "Tengah kata", D: "Akhir kata" }, kunci: "B" },
+                        { tanya: "Kata tanya untuk menanyakan tempat adalah ....", opsi: { A: "Siapa", B: "Kapan", C: "Di mana", D: "Berapa" }, kunci: "C" },
+                        { tanya: "Lawan kata dari 'rajin' adalah ....", opsi: { A: "Pintar", B: "Cepat", C: "Sehat", D: "Malas" }, kunci: "D" },
+                        { tanya: "Kalimat ajakan biasanya memakai kata ....", opsi: { A: "Ayo", B: "Jangan", C: "Tidak", D: "Bukan" }, kunci: "A" },
+                        { tanya: "Persamaan kata dari 'senang' adalah ....", opsi: { A: "Sedih", B: "Gembira", C: "Takut", D: "Marah" }, kunci: "B" },
+                        { tanya: "Kata tanya untuk menanyakan orang adalah ....", opsi: { A: "Apa", B: "Kapan", C: "Siapa", D: "Bagaimana" }, kunci: "C" },
+                        { tanya: "Tanda titik (.) dipakai pada akhir kalimat ....", opsi: { A: "Tanya", B: "Perintah", C: "Seru", D: "Berita" }, kunci: "D" }
+                    ],
+                    isian: [
+                        { tanya: "Awal nama orang harus ditulis dengan huruf ....", jawaban: "Kapital / besar" },
+                        { tanya: "Lawan kata dari 'bersih' adalah ....", jawaban: "Kotor" },
+                        { tanya: "Pesan kebaikan dalam cerita disebut ....", jawaban: "Amanat" },
+                        { tanya: "Kalimat perintah diakhiri dengan tanda ....", jawaban: "Seru (!)" }
+                    ],
+                    essay: [
+                        { tanya: "Buatlah 1 kalimat ajakan menjaga kebersihan!", jawaban: "Ayo kita buang sampah pada tempatnya!" },
+                        { tanya: "Buatlah 1 kalimat tanya memakai kata 'Siapa'!", jawaban: "Siapa nama guru kelasmu?" }
+                    ]
+                },
+                "Matematika": {
+                    pg: [
+                        { tanya: "Hasil dari 25 + 14 adalah ....", opsi: { A: "39", B: "38", C: "40", D: "49" }, kunci: "A" },
+                        { tanya: "Hasil dari 50 - 18 adalah ....", opsi: { A: "42", B: "32", C: "22", D: "38" }, kunci: "B" },
+                        { tanya: "Bangun datar yang memiliki 3 sisi adalah ....", opsi: { A: "Persegi", B: "Lingkaran", C: "Segitiga", D: "Persegi panjang" }, kunci: "C" },
+                        { tanya: "Hasil dari 6 × 4 adalah ....", opsi: { A: "10", B: "20", C: "28", D: "24" }, kunci: "D" },
+                        { tanya: "Angka 7 pada bilangan 372 bernilai ....", opsi: { A: "70", B: "7", C: "700", D: "7.000" }, kunci: "A" },
+                        { tanya: "Hasil dari 36 : 6 adalah ....", opsi: { A: "5", B: "6", C: "7", D: "8" }, kunci: "B" },
+                        { tanya: "1 meter sama dengan ... sentimeter.", opsi: { A: "10", B: "50", C: "100", D: "1.000" }, kunci: "C" },
+                        { tanya: "Bentuk permukaan roda sepeda adalah ....", opsi: { A: "Segitiga", B: "Persegi", C: "Trapesium", D: "Lingkaran" }, kunci: "D" }
+                    ],
+                    isian: [
+                        { tanya: "Hasil dari 15 + 25 adalah ....", jawaban: "40" },
+                        { tanya: "Persegi memiliki sisi sebanyak ... buah.", jawaban: "4" },
+                        { tanya: "1 jam sama dengan ... menit.", jawaban: "60" },
+                        { tanya: "Hasil dari 8 × 5 adalah ....", jawaban: "40" }
+                    ],
+                    essay: [
+                        { tanya: "Ibu membeli 12 apel dan 15 jeruk. Berapa jumlah semua buah ibu?", jawaban: "12 + 15 = 27 buah." },
+                        { tanya: "Sebuah persegi sisinya 5 cm. Berapa keliling persegi itu?", jawaban: "4 × 5 cm = 20 cm." }
+                    ]
+                },
+                "IPAS (Ilmu Pengetahuan Alam & Sosial)": {
+                    pg: [
+                        { tanya: "Bagian tumbuhan yang menyerap air dari tanah adalah ....", opsi: { A: "Akar", B: "Daun", C: "Bunga", D: "Buah" }, kunci: "A" },
+                        { tanya: "Benda cair yang sering kita minum setiap hari adalah ....", opsi: { A: "Batu", B: "Air", C: "Kayu", D: "Kaca" }, kunci: "B" },
+                        { tanya: "Sumber energi panas terbesar di bumi adalah ....", opsi: { A: "Bulan", B: "Bintang", C: "Matahari", D: "Lampu" }, kunci: "C" },
+                        { tanya: "Es batu yang dibiarkan di tempat panas akan ....", opsi: { A: "Membeku", B: "Menguap", C: "Mengembun", D: "Mencair" }, kunci: "D" },
+                        { tanya: "Hewan yang memakan tumbuhan disebut ....", opsi: { A: "Herbivora", B: "Karnivora", C: "Omnivora", D: "Insektivora" }, kunci: "A" },
+                        { tanya: "Alat indra untuk melihat adalah ....", opsi: { A: "Telinga", B: "Mata", C: "Hidung", D: "Lidah" }, kunci: "B" },
+                        { tanya: "Ulat akan berubah menjadi kupu-kupu melalui tahap ....", opsi: { A: "Telur", B: "Berudu", C: "Kepompong", D: "Anak" }, kunci: "C" },
+                        { tanya: "Contoh sumber daya alam yang dapat diperbarui adalah ....", opsi: { A: "Batu bara", B: "Minyak bumi", C: "Emas", D: "Air" }, kunci: "D" }
+                    ],
+                    isian: [
+                        { tanya: "Tumbuhan membuat makanan sendiri pada bagian ....", jawaban: "Daun" },
+                        { tanya: "Air yang dipanaskan terus-menerus akan berubah menjadi ....", jawaban: "Uap / gas" },
+                        { tanya: "Magnet memiliki dua kutub, yaitu kutub utara dan kutub ....", jawaban: "Selatan" },
+                        { tanya: "Matahari terbit dari sebelah ....", jawaban: "Timur" }
+                    ],
+                    essay: [
+                        { tanya: "Sebutkan 3 bagian utama tumbuhan!", jawaban: "Akar, batang, dan daun." },
+                        { tanya: "Bagaimana cara menghemat listrik di rumah?", jawaban: "Mematikan lampu dan kipas angin saat tidak dipakai." }
+                    ]
+                },
+                "Pendidikan Agama Islam & Budi Pekerti": {
+                    pg: [
+                        { tanya: "Kitab suci umat Islam adalah ....", opsi: { A: "Al-Qur'an", B: "Zabur", C: "Taurat", D: "Injil" }, kunci: "A" },
+                        { tanya: "Rukun Islam yang kedua adalah mendirikan ....", opsi: { A: "Puasa", B: "Salat", C: "Zakat", D: "Haji" }, kunci: "B" },
+                        { tanya: "Sebelum membaca Al-Qur'an kita harus dalam keadaan ....", opsi: { A: "Kotor", B: "Tidur", C: "Suci / berwudu", D: "Makan" }, kunci: "C" },
+                        { tanya: "Berkata apa adanya dan tidak berbohong disebut ....", opsi: { A: "Sombong", B: "Malas", C: "Kikir", D: "Jujur" }, kunci: "D" },
+                        { tanya: "Surah pertama dalam Al-Qur'an adalah ....", opsi: { A: "Al-Fatihah", B: "An-Nas", C: "Al-Ikhlas", D: "Al-Falaq" }, kunci: "A" },
+                        { tanya: "Salat wajib sehari semalam berjumlah ... waktu.", opsi: { A: "3", B: "5", C: "4", D: "6" }, kunci: "B" },
+                        { tanya: "Kepada kedua orang tua kita harus bersikap ....", opsi: { A: "Membantah", B: "Kasar", C: "Patuh dan hormat", D: "Acuh" }, kunci: "C" },
+                        { tanya: "Puasa wajib bagi umat Islam dilakukan pada bulan ....", opsi: { A: "Syawal", B: "Muharam", C: "Rajab", D: "Ramadan" }, kunci: "D" }
+                    ],
+                    isian: [
+                        { tanya: "Nabi terakhir yang diutus Allah Swt. adalah Nabi ....", jawaban: "Muhammad saw." },
+                        { tanya: "Rukun Iman berjumlah ... perkara.", jawaban: "Enam (6)" },
+                        { tanya: "Sebelum memulai belajar kita membaca ....", jawaban: "Basmalah / doa" },
+                        { tanya: "Salat Subuh berjumlah ... rakaat.", jawaban: "Dua (2)" }
+                    ],
+                    essay: [
+                        { tanya: "Sebutkan 3 contoh perilaku terpuji di sekolah!", jawaban: "Jujur, menghormati guru, dan menolong teman." },
+                        { tanya: "Sebutkan urutan 5 salat wajib dalam sehari!", jawaban: "Subuh, Zuhur, Asar, Magrib, dan Isya." }
+                    ]
+                },
+                "Pendidikan Agama Kristen & Budi Pekerti": {
+                    pg: [
+                        { tanya: "Alam semesta dan isinya diciptakan oleh ....", opsi: { A: "Tuhan", B: "Manusia", C: "Malaikat", D: "Nabi" }, kunci: "A" },
+                        { tanya: "Terhadap sesama teman kita harus saling ....", opsi: { A: "Membenci", B: "Mengasihi", C: "Mengejek", D: "Bermusuhan" }, kunci: "B" },
+                        { tanya: "Berbicara kepada Tuhan dilakukan melalui ....", opsi: { A: "Bermain", B: "Tidur", C: "Doa", D: "Menangis" }, kunci: "C" },
+                        { tanya: "Jika teman berbuat salah kepada kita, sebaiknya kita ....", opsi: { A: "Membalasnya", B: "Memarahinya", C: "Menjauhinya", D: "Memaafkannya" }, kunci: "D" },
+                        { tanya: "Merawat tanaman adalah tanda syukur kepada ....", opsi: { A: "Tuhan", B: "Tetangga", C: "Teman", D: "Adik" }, kunci: "A" },
+                        { tanya: "Kepada nasihat ayah dan ibu kita harus ....", opsi: { A: "Melawan", B: "Taat", C: "Lupa", D: "Marah" }, kunci: "B" },
+                        { tanya: "Kitab suci umat Kristen adalah ....", opsi: { A: "Kamus", B: "Buku cerita", C: "Alkitab", D: "Majalah" }, kunci: "C" },
+                        { tanya: "Sikap yang disukai Tuhan adalah ....", opsi: { A: "Sombong", B: "Bohong", C: "Iri hati", D: "Rendah hati" }, kunci: "D" }
+                    ],
+                    isian: [
+                        { tanya: "Sebelum makan sebaiknya kita mengucap ....", jawaban: "Doa syukur" },
+                        { tanya: "Menolong orang lain harus dilakukan dengan hati yang ....", jawaban: "Tulus / ikhlas" },
+                        { tanya: "Lingkungan alam harus kita jaga agar tetap ....", jawaban: "Bersih dan lestari" },
+                        { tanya: "Orang tua di rumah harus kita ....", jawaban: "Hormati / sayangi" }
+                    ],
+                    essay: [
+                        { tanya: "Sebutkan 2 cara mengasihi teman di sekolah!", jawaban: "Menolong teman yang kesulitan dan tidak mengejek teman." },
+                        { tanya: "Bagaimana cara menjaga lingkungan ciptaan Tuhan?", jawaban: "Membuang sampah di tempatnya dan merawat tanaman." }
+                    ]
+                },
+                "PJOK (Pendidikan Jasmani, Olahraga & Kesehatan)": {
+                    pg: [
+                        { tanya: "Sebelum berolahraga sebaiknya kita melakukan ....", opsi: { A: "Pemanasan", B: "Tidur", C: "Makan banyak", D: "Duduk diam" }, kunci: "A" },
+                        { tanya: "Gerakan berjalan dan berlari termasuk gerak ....", opsi: { A: "Diam", B: "Berpindah tempat", C: "Membungkuk", D: "Memutar" }, kunci: "B" },
+                        { tanya: "Permainan sepak bola dimainkan dengan cara ....", opsi: { A: "Melempar bola", B: "Memukul bola", C: "Menendang bola", D: "Menangkap bola" }, kunci: "C" },
+                        { tanya: "Mencuci tangan sebaiknya memakai air bersih dan ....", opsi: { A: "Tanah", B: "Minyak", C: "Pasir", D: "Sabun" }, kunci: "D" },
+                        { tanya: "Olahraga teratur membuat tubuh menjadi ....", opsi: { A: "Sehat dan kuat", B: "Lemas", C: "Mudah sakit", D: "Mengantuk" }, kunci: "A" },
+                        { tanya: "Dalam pertandingan olahraga kita harus bersikap ....", opsi: { A: "Curang", B: "Sportif", C: "Marah", D: "Egois" }, kunci: "B" },
+                        { tanya: "Alat untuk bermain bulu tangkis adalah ....", opsi: { A: "Tongkat", B: "Bola basket", C: "Raket dan kok", D: "Gawang" }, kunci: "C" },
+                        { tanya: "Berdiri dengan satu kaki melatih ....", opsi: { A: "Kecepatan", B: "Kekuatan tangan", C: "Kelenturan", D: "Keseimbangan" }, kunci: "D" }
+                    ],
+                    isian: [
+                        { tanya: "Setelah berolahraga sebaiknya kita melakukan gerakan ....", jawaban: "Pendinginan" },
+                        { tanya: "Menggosok gigi dilakukan minimal ... kali sehari.", jawaban: "Dua (2)" },
+                        { tanya: "Bola kasti dimainkan dengan cara dilempar dan ....", jawaban: "Dipukul / ditangkap" },
+                        { tanya: "Agar tubuh tidak lemas setelah olahraga, kita minum ....", jawaban: "Air putih" }
+                    ],
+                    essay: [
+                        { tanya: "Mengapa kita perlu pemanasan sebelum olahraga?", jawaban: "Agar otot siap bergerak dan tidak mudah cedera." },
+                        { tanya: "Sebutkan 2 cara menjaga kebersihan diri!", jawaban: "Mandi dua kali sehari dan mencuci tangan pakai sabun." }
+                    ]
+                },
+                "Bahasa Inggris": {
+                    pg: [
+                        { tanya: "Bahasa Inggris dari 'buku' adalah ....", opsi: { A: "Book", B: "Pen", C: "Bag", D: "Table" }, kunci: "A" },
+                        { tanya: "Ucapan selamat pagi dalam bahasa Inggris adalah ....", opsi: { A: "Good night", B: "Good morning", C: "Goodbye", D: "Thank you" }, kunci: "B" },
+                        { tanya: "Warna 'red' artinya adalah ....", opsi: { A: "Biru", B: "Kuning", C: "Merah", D: "Hijau" }, kunci: "C" },
+                        { tanya: "Angka 'five' dalam bahasa Indonesia adalah ....", opsi: { A: "Tiga", B: "Empat", C: "Enam", D: "Lima" }, kunci: "D" },
+                        { tanya: "Bahasa Inggris dari 'ibu' adalah ....", opsi: { A: "Mother", B: "Father", C: "Brother", D: "Sister" }, kunci: "A" },
+                        { tanya: "Hewan 'cat' dalam bahasa Indonesia adalah ....", opsi: { A: "Anjing", B: "Kucing", C: "Burung", D: "Ikan" }, kunci: "B" },
+                        { tanya: "Jika diberi hadiah, kita mengucapkan ....", opsi: { A: "Sorry", B: "Hello", C: "Thank you", D: "Goodbye" }, kunci: "C" },
+                        { tanya: "Bahasa Inggris dari 'apel' adalah ....", opsi: { A: "Banana", B: "Orange", C: "Mango", D: "Apple" }, kunci: "D" }
+                    ],
+                    isian: [
+                        { tanya: "Bahasa Inggris dari 'pensil' adalah ....", jawaban: "Pencil" },
+                        { tanya: "Warna 'blue' artinya adalah ....", jawaban: "Biru" },
+                        { tanya: "Angka setelah 'two' adalah ....", jawaban: "Three" },
+                        { tanya: "Bahasa Inggris dari 'ayah' adalah ....", jawaban: "Father" }
+                    ],
+                    essay: [
+                        { tanya: "Artikan kalimat ini: 'I like banana.'!", jawaban: "Saya suka pisang." },
+                        { tanya: "Tulis 3 nama warna dalam bahasa Inggris!", jawaban: "Red, blue, yellow." }
+                    ]
+                },
+                "PLBJ (Pendidikan Lingkungan & Budaya Jakarta)": {
+                    pg: [
+                        { tanya: "Ikon boneka besar khas budaya Betawi adalah ....", opsi: { A: "Ondel-ondel", B: "Wayang kulit", C: "Reog", D: "Barongsai" }, kunci: "A" },
+                        { tanya: "Makanan khas Betawi dari beras ketan dan telur adalah ....", opsi: { A: "Gudeg", B: "Kerak telor", C: "Pempek", D: "Rendang" }, kunci: "B" },
+                        { tanya: "Lagu daerah Betawi yang terkenal adalah ....", opsi: { A: "Ampar-Ampar Pisang", B: "Apuse", C: "Kicir-Kicir", D: "Yamko Rambe" }, kunci: "C" },
+                        { tanya: "Minuman sehat khas Betawi dari jahe dan rempah adalah ....", opsi: { A: "Es dawet", B: "Bajigur", C: "Sekoteng", D: "Bir pletok" }, kunci: "D" },
+                        { tanya: "Wajah Ondel-ondel laki-laki biasanya berwarna ....", opsi: { A: "Merah", B: "Putih", C: "Hijau", D: "Hitam" }, kunci: "A" },
+                        { tanya: "Bus umum modern di Kota Jakarta disebut ....", opsi: { A: "Delman", B: "Transjakarta", C: "Becak", D: "Gerobak" }, kunci: "B" },
+                        { tanya: "Monumen terkenal di pusat Kota Jakarta adalah ....", opsi: { A: "Candi Borobudur", B: "Jam Gadang", C: "Monas", D: "Tugu Jogja" }, kunci: "C" },
+                        { tanya: "Agar Jakarta tidak banjir, sampah harus dibuang ke ....", opsi: { A: "Sungai", B: "Selokan", C: "Jalan raya", D: "Tempat sampah" }, kunci: "D" }
+                    ],
+                    isian: [
+                        { tanya: "Rumah adat masyarakat Betawi disebut Rumah ....", jawaban: "Kebaya" },
+                        { tanya: "Permainan tradisional Betawi sebelum bermain adalah ....", jawaban: "Hompimpa" },
+                        { tanya: "Monas adalah singkatan dari Monumen ....", jawaban: "Nasional" },
+                        { tanya: "Wajah Ondel-ondel perempuan berwarna ....", jawaban: "Putih" }
+                    ],
+                    essay: [
+                        { tanya: "Sebutkan 2 makanan atau minuman khas Betawi!", jawaban: "Kerak telor dan bir pletok." },
+                        { tanya: "Bagaimana cara menjaga kebersihan lingkungan Jakarta?", jawaban: "Tidak membuang sampah ke kali dan merawat taman." }
+                    ]
+                },
+                "Seni Rupa": {
+                    pg: [
+                        { tanya: "Warna merah, kuning, dan biru termasuk warna ....", opsi: { A: "Primer / dasar", B: "Sekunder", C: "Gelap", D: "Netral" }, kunci: "A" },
+                        { tanya: "Campuran warna kuning dan biru menghasilkan warna ....", opsi: { A: "Ungu", B: "Hijau", C: "Jingga", D: "Cokelat" }, kunci: "B" },
+                        { tanya: "Alat untuk menempelkan potongan kertas adalah ....", opsi: { A: "Gunting", B: "Penggaris", C: "Lem", D: "Penghapus" }, kunci: "C" },
+                        { tanya: "Permukaan kaca terasa ....", opsi: { A: "Kasar", B: "Bergelombang", C: "Berduri", D: "Halus" }, kunci: "D" },
+                        { tanya: "Karya menempel biji-bijian atau daun kering disebut ....", opsi: { A: "Kolase", B: "Patung", C: "Lukisan", D: "Anyaman" }, kunci: "A" },
+                        { tanya: "Seni melipat kertas dari Jepang disebut ....", opsi: { A: "Batik", B: "Origami", C: "Ukiran", D: "Tenun" }, kunci: "B" },
+                        { tanya: "Patung dan vas bunga termasuk karya seni ... dimensi.", opsi: { A: "Satu", B: "Dua", C: "Tiga", D: "Empat" }, kunci: "C" },
+                        { tanya: "Sebelum mewarnai gambar, kita membuat ....", opsi: { A: "Bingkai", B: "Tanda tangan", C: "Lipatan", D: "Sketsa" }, kunci: "D" }
+                    ],
+                    isian: [
+                        { tanya: "Campuran warna merah dan kuning menjadi warna ....", jawaban: "Jingga / oranye" },
+                        { tanya: "Alat untuk memotong kertas adalah ....", jawaban: "Gunting" },
+                        { tanya: "Permukaan kulit buah durian terasa ....", jawaban: "Kasar" },
+                        { tanya: "Gambar pada kertas termasuk karya seni ... dimensi.", jawaban: "Dua (2)" }
+                    ],
+                    essay: [
+                        { tanya: "Sebutkan 3 warna primer (warna dasar)!", jawaban: "Merah, kuning, dan biru." },
+                        { tanya: "Sebutkan 2 bahan alam untuk membuat kolase!", jawaban: "Daun kering dan biji-bijian." }
+                    ]
                 }
-                if (uniqueTopics.length >= 6) break;
+            };
+
+            const selectedBank = subjectQuestionBanks[mapel] || subjectQuestionBanks["Pendidikan Pancasila"];
+            const pgResult = [];
+            const isianResult = [];
+            const essayResult = [];
+
+            for (let i = 0; i < numPG; i++) {
+                if (bookFacts[i]) {
+                    const fact = bookFacts[i];
+                    pgResult.push({
+                        tanya: applyDifficultyVariation(`Pernyataan yang benar adalah ....`, 'pg', i, difficulty),
+                        opsi: {
+                            A: `${fact}.`,
+                            B: `Semua hal tersebut tidak perlu dilakukan.`,
+                            C: `Kegiatan itu selalu dilarang di sekolah.`,
+                            D: `Tidak ada manfaatnya bagi kita.`
+                        },
+                        kunci: 'A',
+                        mediaHtml: ''
+                    });
+                } else {
+                    const template = selectedBank.pg[i % selectedBank.pg.length];
+                    pgResult.push({
+                        tanya: applyDifficultyVariation(template.tanya, 'pg', i, difficulty),
+                        opsi: { ...template.opsi },
+                        kunci: template.kunci,
+                        mediaHtml: ''
+                    });
+                }
             }
 
-            const fallbackMap = getBabMapForSelection(mapel, kelas);
-            const fallbackList = Object.values(fallbackMap).flat();
-            while (uniqueTopics.length < 6 && fallbackList.length > 0) {
-                uniqueTopics.push(fallbackList[uniqueTopics.length % fallbackList.length]);
+            for (let i = 0; i < numIsian; i++) {
+                const template = selectedBank.isian[i % selectedBank.isian.length];
+                isianResult.push({
+                    tanya: applyDifficultyVariation(template.tanya, 'isian', i, difficulty),
+                    jawaban: template.jawaban,
+                    mediaHtml: ''
+                });
             }
-            return uniqueTopics.slice(0, 6);
+
+            for (let i = 0; i < numEssay; i++) {
+                if (i === 0 && tpAction) {
+                    essayResult.push({
+                        tanya: applyDifficultyVariation(`Jelaskan dengan singkat cara ${tpAction.charAt(0).toLowerCase() + tpAction.slice(1)}!`, 'essay', i, difficulty),
+                        jawaban: `Siswa mampu ${tpAction.charAt(0).toLowerCase() + tpAction.slice(1)} dengan benar.`,
+                        mediaHtml: ''
+                    });
+                } else {
+                    const template = selectedBank.essay[(i - 1 + selectedBank.essay.length) % selectedBank.essay.length];
+                    essayResult.push({
+                        tanya: applyDifficultyVariation(template.tanya, 'essay', i, difficulty),
+                        jawaban: template.jawaban,
+                        mediaHtml: ''
+                    });
+                }
+            }
+
+            return {
+                pg: balanceMultipleChoiceKeys(pgResult),
+                isian: isianResult,
+                essay: essayResult
+            };
         }
 
-        // =========================================================================
-        // 8. GENERATOR SOAL ULANGAN HARIAN (TANPA API KEY / MANDIRI + OPSIONAL AI)
-        // =========================================================================
         async function generateQuestions() {
             const btn = document.getElementById('btn-generate');
             const originalHTML = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = `<svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> <span>Sedang Menyusun Soal SD...</span>`;
 
-            const mapel = document.getElementById('select-mapel').value;
             const kelas = document.getElementById('select-kelas').value;
-            const tpFokus = document.getElementById('input-tp-detail').value.trim();
+            const mapel = document.getElementById('select-mapel').value;
+            const tpFocus = document.getElementById('input-tp-detail').value.trim();
             const useSibi = document.getElementById('use-sibi').checked;
-
+            const difficultySelect = document.getElementById('select-difficulty');
+            const difficulty = difficultySelect ? difficultySelect.value : 'sedang';
+            const difficultyLabel = difficultySelect ? difficultySelect.options[difficultySelect.selectedIndex].text.split('(')[0].trim() : 'Sedang';
             const numPG = parseInt(document.getElementById('num-pg').value) || 0;
             const numIsian = parseInt(document.getElementById('num-isian').value) || 0;
             const numEssay = parseInt(document.getElementById('num-essay').value) || 0;
 
             if (numPG + numIsian + numEssay === 0) {
-                showToast("Masukkan minimal 1 jumlah soal (PG, Uraian Singkat, atau Essay).", 'warning');
+                showToast('Masukkan minimal 1 jumlah soal (PG, Uraian Singkat, atau Essay).', 'warning');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<svg class="animate-spin h-5 w-5 text-white" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg><span>Menyusun Soal Ulangan...</span>`;
+
+            const userApiKey = (document.getElementById('optional-api-key')?.value || '').trim();
+
+            if (!userApiKey) {
+                await new Promise(res => setTimeout(res, 300));
+                state.questions = buildLocalSmartQuestions(
+                    mapel,
+                    kelas,
+                    tpFocus,
+                    numPG,
+                    numIsian,
+                    numEssay,
+                    state.uploadedBookText,
+                    difficulty
+                );
+                updateKeyDistributionBadge();
+                renderExamPaper();
+                populateQuestionSelector();
+                showToast(`Berhasil membuat ${numPG + numIsian + numEssay} soal tingkat ${difficultyLabel} (${kelas} - ${mapel})!`, 'success');
                 btn.disabled = false;
                 btn.innerHTML = originalHTML;
+                if (typeof lucide !== 'undefined') lucide.createIcons();
                 return;
             }
 
-            const sanitizeText = (str) => String(str || '')
-                .replace(/berdasarkan buku[^,.]*[,.]?\s*/gi, '')
-                .replace(/pada bab\s*\d+[^,.]*[,.]?\s*/gi, '')
-                .replace(/dalam bab ini[^,.]*[,.]?\s*/gi, '')
-                .replace(/\bbab\s*\d+\b/gi, '');
-
-            const apiKey = (document.getElementById('optional-api-key')?.value || "").trim();
-
-            // JIKA TIDAK ADA API KEY -> GUNAKAN MESIN PEMBUAT SOAL MANDIRI (100% OFFLINE / GITHUB.IO READY)
-            if (!apiKey) {
-                setTimeout(() => {
-                    const localResult = generateOfflineQuestionsEngine({
-                        mapel,
-                        kelas,
-                        tpFokus,
-                        bookText: state.uploadedBookText,
-                        useSibi,
-                        numPG,
-                        numIsian,
-                        numEssay,
-                        sanitizeText
-                    });
-                    state.questions = localResult;
-                    renderExamPaper();
-                    populateQuestionSelector();
-                    btn.disabled = false;
-                    btn.innerHTML = originalHTML;
-                    lucide.createIcons();
-                    showToast("Soal Ulangan Harian berhasil dibuat (Mode Mandiri Tanpa API Key)!", 'success');
-                }, 300);
-                return;
-            }
-
-            // JIKA GURU MENGISI API KEY OPSIONAL -> GUNAKAN GEMINI AI DENGAN FALLBACK OTOMATIS KE MODE MANDIRI
-            let referenceContext = "";
+            let referenceInstruction = "";
             if (state.uploadedBookText) {
-                referenceContext += `SUMBER REFERENSI UTAMA (DARI BUKU YANG DIUPLOAD GURU):\n${state.uploadedBookText.substring(0, 8000)}\n\n`;
+                referenceInstruction += `SUMBER REFERENSI UTAMA (Dari File Buku yang Diunggah Guru):\n"""${state.uploadedBookText.substring(0, 7500)}"""\n`;
             }
-            if (useSibi || !state.uploadedBookText) {
-                referenceContext += `SUMBER REFERENSI ALTERNATIF: Buku Teks Pelajaran Resmi Kurikulum Merdeka SIBI (Kemendikbudristek) untuk ${mapel} ${kelas}.\n`;
+            if (useSibi) {
+                referenceInstruction += `REFERENSI ALTERNATIF: Gunakan standar materi buku teks resmi SIBI (Sistem Informasi Perbukuan Indonesia) Kemendikbudristek untuk jenjang SD (${kelas}) mata pelajaran ${mapel}.\n`;
             }
 
-            const systemInstruction = `Anda adalah Guru Sekolah Dasar (SD) yang ahli membuat soal Ulangan Harian yang sangat sederhana untuk anak SD.
-ATURAN WAJIB:
-1. FOKUS HANYA PADA TUJUAN PEMBELAJARAN (TP) YANG DIPILIH.
-2. LARANGAN KERAS: Jangan pernah menulis kata "Bab", "Halaman", "Berdasarkan buku", "Menurut bacaan", atau referensi sumber mana pun di dalam soal maupun pilihan jawaban!
-3. BAHASA ANAK SD SANGAT SEDERHANA: Gunakan kalimat yang sangat pendek (maksimal 8-12 kata), memakai kata-kata sehari-hari yang mudah dipahami siswa SD. Pilihan jawaban PG (A, B, C, D), jawaban isian singkat, dan jawaban essay juga harus sangat singkat (1-4 kata untuk PG/isian, 1 kalimat pendek untuk essay).
-4. Gunakan sumber referensi utama jika tersedia, dan lengkapi dengan materi standar SIBI.`;
-
-            const userPrompt = `Susunlah soal Ulangan Harian yang sangat singkat dan mudah dibaca untuk:
-- Mata Pelajaran: ${mapel}
-- Tingkat: ${kelas}
-- Fokus Tujuan Pembelajaran (TP): "${tpFokus}"
-
-Jumlah soal yang harus dibuat:
-- Pilihan Ganda (4 opsi: A, B, C, D): ${numPG} soal
-- Uraian Singkat / Isian: ${numIsian} soal
-- Essay / Uraian Panjang: ${numEssay} soal
-
-${referenceContext}`;
-
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-            const payload = {
-                contents: [{ parts: [{ text: userPrompt }] }],
-                systemInstruction: { parts: [{ text: systemInstruction }] },
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "OBJECT",
-                        properties: {
-                            pg: {
-                                type: "ARRAY",
-                                items: {
-                                    type: "OBJECT",
-                                    properties: {
-                                        question: { type: "STRING" },
-                                        options: {
-                                            type: "ARRAY",
-                                            items: { type: "STRING" }
-                                        },
-                                        correctIndex: { type: "INTEGER" }
-                                    },
-                                    required: ["question", "options", "correctIndex"]
-                                }
-                            },
-                            isian: {
-                                type: "ARRAY",
-                                items: {
-                                    type: "OBJECT",
-                                    properties: {
-                                        question: { type: "STRING" },
-                                        answer: { type: "STRING" }
-                                    },
-                                    required: ["question", "answer"]
-                                }
-                            },
-                            essay: {
-                                type: "ARRAY",
-                                items: {
-                                    type: "OBJECT",
-                                    properties: {
-                                        question: { type: "STRING" },
-                                        answer: { type: "STRING" }
-                                    },
-                                    required: ["question", "answer"]
-                                }
-                            }
-                        },
-                        required: ["pg", "isian", "essay"]
-                    }
-                }
+            const difficultyGuide = {
+                mudah: "TINGKAT KESULITAN MUDAH (LOTS - C1/C2): Fokus pada ingatan dasar, pengenalan fakta langsung, dan pemahaman sederhana yang lugas.",
+                sedang: "TINGKAT KESULITAN SEDANG / STANDAR (C2/C3): Fokus pada pemahaman konsep dan penerapan dalam situasi sehari-hari siswa SD.",
+                sulit: "TINGKAT KESULITAN SULIT / HOTS SD (C4): Fokus pada penalaran sederhana, membandingkan kasus, sebab-akibat, dan pemecahan masalah kehidupan sehari-hari anak SD (tetap memakai kalimat pendek dan mudah dipahami).",
+                campuran: "TINGKAT KESULITAN CAMPURAN PROPORSIONAL: Susun sekitar 30% soal Mudah (ingatan dasar), 50% soal Sedang (penerapan), dan 20% soal HOTS SD (penalaran sederhana)."
             };
 
+            const prompt = `Anda adalah seorang Guru Sekolah Dasar (SD) yang berpengalaman menyusun soal Ulangan Harian.
+Buatkan naskah soal Ulangan Harian untuk:
+- Jenjang/Kelas: ${kelas}
+- Mata Pelajaran: ${mapel}
+- Tujuan Pembelajaran (TP) yang menjadi fokus tunggal: "${tpFocus}"
+- ${difficultyGuide[difficulty] || difficultyGuide.sedang}
+
+${referenceInstruction}
+
+ATURAN WAJIB YANG HARUS DIPATUHI:
+1. FOKUS TP SAJA: Buat soal HANYA berdasarkan Tujuan Pembelajaran (TP) di atas.
+2. LARANGAN KATA: DILARANG KERAS menggunakan kata "Bab", "Buku", "Halaman", "Teks bacaan di atas", atau menyebut judul buku referensi dalam kalimat soal maupun jawaban. Langsung tanyakan materi intinya.
+3. BAHASA ANAK SD SANGAT SEDERHANA: Gunakan kalimat soal dan pilihan jawaban (A, B, C, D) yang sangat singkat (maksimal 10-12 kata), jelas, lugas, dan menggunakan kosakata sehari-hari yang mudah dipahami siswa SD.
+4. JUMLAH SOAL PERSIS:
+   - Pilihan Ganda (pg): tepat ${numPG} soal (masing-masing punya opsi A, B, C, D dan 1 kunci jawaban huruf A/B/C/D).
+   - Uraian Singkat / Isian (isian): tepat ${numIsian} soal (disertai jawaban singkatnya).
+   - Essay / Uraian (essay): tepat ${numEssay} soal (disertai pedoman jawabannya).
+5. SEBARAN KUNCI: Usahakan kunci jawaban Pilihan Ganda tersebar merata di huruf A, B, C, dan D.
+
+Kembalikan HANYA JSON murni sesuai skema berikut:
+{
+  "pg": [
+    { "tanya": "Kalimat pertanyaan...", "opsi": { "A": "...", "B": "...", "C": "...", "D": "..." }, "kunci": "A" }
+  ],
+  "isian": [
+    { "tanya": "Kalimat isian dengan titik-titik ....", "jawaban": "..." }
+  ],
+  "essay": [
+    { "tanya": "Pertanyaan uraian...", "jawaban": "..." }
+  ]
+}`;
+
             try {
-                const responseData = await fetchWithBackoff(apiUrl, payload);
-                const textResult = responseData?.candidates?.[0]?.content?.parts?.[0]?.text;
-                const parsed = JSON.parse(textResult);
-
-                let pgList = (parsed.pg || []).slice(0, numPG).map(item => ({
-                    question: sanitizeText(item.question),
-                    options: (item.options || ["Opsi A", "Opsi B", "Opsi C", "Opsi D"]).slice(0, 4).map(sanitizeText),
-                    correctIndex: typeof item.correctIndex === 'number' ? item.correctIndex % 4 : 0,
-                    media: null
-                }));
-
-                pgList = balanceCorrectAnswers(pgList);
-
-                const isianList = (parsed.isian || []).slice(0, numIsian).map(item => ({
-                    question: sanitizeText(item.question),
-                    answer: sanitizeText(item.answer),
-                    media: null
-                }));
-
-                const essayList = (parsed.essay || []).slice(0, numEssay).map(item => ({
-                    question: sanitizeText(item.question),
-                    answer: sanitizeText(item.answer),
-                    media: null
-                }));
-
-                state.questions = { pg: pgList, isian: isianList, essay: essayList };
-                renderExamPaper();
-                populateQuestionSelector();
-                showToast("Soal Ulangan Harian berhasil disusun dengan kunci jawaban tersebar merata!", 'success');
-            } catch (error) {
-                console.warn("Beralih ke mode mandiri tanpa API Key:", error);
-                const localResult = generateOfflineQuestionsEngine({
-                    mapel, kelas, tpFokus, bookText: state.uploadedBookText, useSibi, numPG, numIsian, numEssay, sanitizeText
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${userApiKey}`;
+                const data = await fetchWithBackoff(url, {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: { responseMimeType: "application/json" }
                 });
-                state.questions = localResult;
+
+                const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error("Respon kosong dari server.");
+
+                const generated = JSON.parse(rawText);
+
+                const balancedPG = balanceMultipleChoiceKeys(generated.pg || []);
+
+                state.questions = {
+                    pg: balancedPG.map(q => ({ ...q, mediaHtml: '' })),
+                    isian: (generated.isian || []).map(q => ({ ...q, mediaHtml: '' })),
+                    essay: (generated.essay || []).map(q => ({ ...q, mediaHtml: '' }))
+                };
+
+                updateKeyDistributionBadge();
                 renderExamPaper();
                 populateQuestionSelector();
-                showToast("Soal disusun menggunakan Mode Mandiri Tanpa API Key!", 'success');
+                showToast(`Berhasil membuat ${numPG + numIsian + numEssay} soal Ulangan Harian dengan sebaran kunci merata!`, 'success');
+            } catch (err) {
+                console.error(err);
+                state.questions = buildLocalSmartQuestions(mapel, kelas, tpFocus, numPG, numIsian, numEssay, state.uploadedBookText, difficulty);
+                updateKeyDistributionBadge();
+                renderExamPaper();
+                populateQuestionSelector();
+                showToast(`Soal tingkat ${difficultyLabel} berhasil dibuat menggunakan mode mandiri.`, 'success');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = originalHTML;
-                lucide.createIcons();
+                if (typeof lucide !== 'undefined') lucide.createIcons();
             }
-        }
-
-        // Mesin Pembuat Soal Mandiri Tanpa API Key (Mengolah teks buku upload + TP + SIBI)
-        function generateOfflineQuestionsEngine({ mapel, kelas, tpFokus, bookText, numPG, numIsian, numEssay, sanitizeText }) {
-            // Ringkas kalimat TP agar pendek dan langsung ke inti materi anak SD
-            const cleanTP = sanitizeText(tpFokus)
-                .replace(/^peserta didik\s*(kelas\s*\d+\s*)?mampu\s*/i, '')
-                .replace(/\s+dengan\s+(benar|tepat|baik|lancar|runtut|percaya diri|santun|tertib)\.?$/i, '')
-                .replace(/\s+dalam\s+kehidupan\s+sehari-hari\.?$/i, '')
-                .replace(/\.$/, '')
-                .trim();
-
-            const studentNames = ["Ani", "Budi", "Siti", "Edo", "Dayu", "Lani", "Udin", "Rina"];
-            const pickName = (i) => studentNames[i % studentNames.length];
-
-            // Ekstrak kalimat pendek & mudah dibaca dari buku yang diunggah (jika ada)
-            let bookFacts = [];
-            if (bookText && bookText.length > 30) {
-                bookFacts = bookText
-                    .replace(/\s+/g, ' ')
-                    .split(/[.!?]+/)
-                    .map(s => sanitizeText(s.trim()))
-                    .filter(s => s.length >= 15 && s.length <= 75 && !/daftar isi|kementerian|hak cipta|isbn|halaman/i.test(s));
-            }
-
-            // Buat bank soal tematik yang fokus pada TP terpilih & kalimat buku
-            const pgBank = [];
-            const isianBank = [];
-            const essayBank = [];
-
-            // 1. Jika ada buku yang diupload, buat soal singkat langsung dari fakta di dalam buku
-            const tpKeywords = cleanTP.toLowerCase().split(/\s+/).filter(w => w.length > 3);
-            const relevantFacts = bookFacts.filter(fact =>
-                tpKeywords.some(kw => fact.toLowerCase().includes(kw))
-            );
-            const sourceFacts = relevantFacts.length > 0 ? relevantFacts : bookFacts;
-
-            sourceFacts.forEach((fact) => {
-                const words = fact.split(/\s+/);
-                if (words.length >= 4 && words.length <= 11) {
-                    let targetIdx = words.findIndex((w, wi) => wi > 1 && w.replace(/[^a-zA-Z0-9]/g, '').length >= 4);
-                    if (targetIdx === -1) targetIdx = Math.min(2, words.length - 1);
-                    const rawTarget = words[targetIdx].replace(/[.,;:!?()"]/g, '');
-                    const blankedSentence = words.map((w, wi) => wi === targetIdx ? '....' : w).join(' ');
-
-                    if (rawTarget.length >= 3) {
-                        pgBank.push({
-                            question: `Isilah titik-titik ini: "${blankedSentence}".`,
-                            options: [
-                                rawTarget,
-                                "Bukan itu",
-                                "Salah",
-                                "Tidak ada"
-                            ],
-                            correctIndex: 0,
-                            media: null
-                        });
-
-                        isianBank.push({
-                            question: `${blankedSentence}`,
-                            answer: rawTarget,
-                            media: null
-                        });
-                    }
-                }
-            });
-
-            // 2. Bangun soal berbasis Fokus TP terpilih & Mata Pelajaran dengan kalimat sangat pendek
-            const subjectContext = getSubjectContextSamples(mapel, kelas, cleanTP);
-
-            const tpBasedPG = [
-                {
-                    question: `Saat belajar ${cleanTP}, kita harus bersikap ....`,
-                    options: [
-                        `Rajin dan tertib`,
-                        `Malas belajar`,
-                        `Ramai sendiri`,
-                        `Tidak peduli`
-                    ],
-                    correctIndex: 0,
-                    media: null
-                },
-                {
-                    question: `Contoh perbuatan ${cleanTP} adalah ....`,
-                    options: [
-                        `${subjectContext.goodBehavior1}`,
-                        `${subjectContext.badBehavior1}`,
-                        `${subjectContext.badBehavior2}`,
-                        `${subjectContext.badBehavior3}`
-                    ],
-                    correctIndex: 0,
-                    media: null
-                },
-                {
-                    question: `Guru meminta ${pickName(0)} untuk ${cleanTP}. ${pickName(0)} harus ....`,
-                    options: [
-                        `${subjectContext.goodBehavior2}`,
-                        `Menolak tugas`,
-                        `Pergi bermain`,
-                        `Diam saja`
-                    ],
-                    correctIndex: 0,
-                    media: null
-                },
-                {
-                    question: `Manfaat kita bisa ${cleanTP} adalah ....`,
-                    options: [
-                        `${subjectContext.benefit1}`,
-                        `Kelas jadi kotor`,
-                        `Teman jadi sedih`,
-                        `Dimarahi guru`
-                    ],
-                    correctIndex: 0,
-                    media: null
-                },
-                {
-                    question: `Saat ${pickName(1)} dan ${pickName(2)} belajar bersama, mereka harus ....`,
-                    options: [
-                        `Rukun dan kompak`,
-                        `Saling mengejek`,
-                        `Berebut alat tulis`,
-                        `Bertengkar`
-                    ],
-                    correctIndex: 0,
-                    media: null
-                },
-                ...subjectContext.extraPG
-            ];
-
-            const tpBasedIsian = [
-                {
-                    question: `Kita harus rajin ${cleanTP} setiap ....`,
-                    answer: "Hari",
-                    media: null
-                },
-                {
-                    question: `Jika teman kesulitan, kita harus mau ....`,
-                    answer: "Menolong",
-                    media: null
-                },
-                {
-                    question: `${subjectContext.isianQ1}`,
-                    answer: `${subjectContext.isianA1}`,
-                    media: null
-                },
-                {
-                    question: `${subjectContext.isianQ2}`,
-                    answer: `${subjectContext.isianA2}`,
-                    media: null
-                },
-                {
-                    question: `Anak yang rajin belajar akan menjadi ....`,
-                    answer: "Pintar",
-                    media: null
-                }
-            ];
-
-            const tpBasedEssay = [
-                {
-                    question: `Bagaimana cara kamu ${cleanTP}?`,
-                    answer: `Dengan tertib dan mengikuti petunjuk guru.`,
-                    media: null
-                },
-                {
-                    question: `Sebutkan 2 contoh sikap baik di sekolah!`,
-                    answer: `1) ${subjectContext.goodBehavior1}. 2) ${subjectContext.goodBehavior2}.`,
-                    media: null
-                },
-                {
-                    question: `Apa manfaat jika kita rajin belajar?`,
-                    answer: `Jadi pintar dan disayang guru.`,
-                    media: null
-                },
-                {
-                    question: `${subjectContext.essayQ1}`,
-                    answer: `${subjectContext.essayA1}`,
-                    media: null
-                }
-            ];
-
-            // Gabungkan bank soal dari buku (prioritas) + bank soal berbasis TP
-            const combinedPG = [...pgBank, ...tpBasedPG];
-            const combinedIsian = [...isianBank, ...tpBasedIsian];
-            const combinedEssay = [...essayBank, ...tpBasedEssay];
-
-            let finalPG = [];
-            for (let i = 0; i < numPG; i++) {
-                const template = combinedPG[i % combinedPG.length];
-                finalPG.push({
-                    question: sanitizeText(template.question),
-                    options: template.options.map(sanitizeText),
-                    correctIndex: template.correctIndex,
-                    media: null
-                });
-            }
-            // Sebarkan kunci jawaban PG secara merata (A, B, C, D)
-            finalPG = balanceCorrectAnswers(finalPG);
-
-            let finalIsian = [];
-            for (let i = 0; i < numIsian; i++) {
-                const template = combinedIsian[i % combinedIsian.length];
-                finalIsian.push({
-                    question: sanitizeText(template.question),
-                    answer: sanitizeText(template.answer),
-                    media: null
-                });
-            }
-
-            let finalEssay = [];
-            for (let i = 0; i < numEssay; i++) {
-                const template = combinedEssay[i % combinedEssay.length];
-                finalEssay.push({
-                    question: sanitizeText(template.question),
-                    answer: sanitizeText(template.answer),
-                    media: null
-                });
-            }
-
-            return { pg: finalPG, isian: finalIsian, essay: finalEssay };
-        }
-
-        // Konteks soal tematik sederhana sesuai Mapel SD (SIBI)
-        function getSubjectContextSamples(mapel, kelas, cleanTP) {
-            const isMatematika = mapel.includes("Matematika");
-            const isInggris = mapel.includes("Inggris");
-            const isPJOK = mapel.includes("PJOK");
-            const isPLBJ = mapel.includes("PLBJ");
-            const isAgama = mapel.includes("Agama");
-
-            if (isMatematika) {
-                return {
-                    goodBehavior1: "Menghitung dengan teliti",
-                    goodBehavior2: "Membaca soal pelan-pelan",
-                    badBehavior1: "Asal menebak jawaban",
-                    badBehavior2: "Mengerjakan terburu-buru",
-                    badBehavior3: "Mencontek teman",
-                    benefit1: "Bisa berhitung dengan benar",
-                    isianQ1: "Hasil dari 15 + 12 adalah ....",
-                    isianA1: "27",
-                    isianQ2: "Bangun dengan 4 sisi sama panjang adalah ....",
-                    isianA2: "Persegi",
-                    essayQ1: "Ada 3 kantong jeruk. Tiap kantong isi 5 jeruk. Berapa semua jeruk?",
-                    essayA1: "3 x 5 = 15 jeruk.",
-                    extraPG: [
-                        {
-                            question: "Edo punya 24 kelereng. Diberikan ke adik 9. Sisa kelereng Edo ada ....",
-                            options: ["15", "14", "16", "33"],
-                            correctIndex: 0,
-                            media: null
-                        },
-                        {
-                            question: "Bilangan di antara 49 dan 51 adalah ....",
-                            options: ["50", "48", "52", "40"],
-                            correctIndex: 0,
-                            media: null
-                        }
-                    ]
-                };
-            }
-
-            if (isInggris) {
-                return {
-                    goodBehavior1: "Membaca kata dengan jelas",
-                    goodBehavior2: "Mencocokkan gambar dan kata",
-                    badBehavior1: "Menertawakan teman",
-                    badBehavior2: "Malas menghafal kata",
-                    badBehavior3: "Mencoret buku",
-                    benefit1: "Bisa menyapa dalam bahasa Inggris",
-                    isianQ1: "Bahasa Inggris dari 'Buku' adalah ....",
-                    isianA1: "Book",
-                    isianQ2: "Selamat pagi dalam bahasa Inggris adalah 'Good ....'",
-                    isianA2: "Morning",
-                    essayQ1: "Tulis 3 nama benda di tasmu dalam bahasa Inggris!",
-                    essayA1: "Book, pencil, ruler.",
-                    extraPG: [
-                        {
-                            question: "The color of Indonesian flag is red and ....",
-                            options: ["White", "Blue", "Yellow", "Green"],
-                            correctIndex: 0,
-                            media: null
-                        },
-                        {
-                            question: "Siti: 'How are you?' — Beni: 'I am ..., thank you.'",
-                            options: ["Fine", "Apple", "Table", "Monday"],
-                            correctIndex: 0,
-                            media: null
-                        }
-                    ]
-                };
-            }
-
-            if (isPJOK) {
-                return {
-                    goodBehavior1: "Pemanasan sebelum olahraga",
-                    goodBehavior2: "Bermain jujur dan tertib",
-                    badBehavior1: "Lari tanpa pemanasan",
-                    badBehavior2: "Mendorong teman",
-                    badBehavior3: "Membuang sampah sembarangan",
-                    benefit1: "Tubuh sehat dan tidak cedera",
-                    isianQ1: "Sebelum olahraga kita harus melakukan ....",
-                    isianA1: "Pemanasan",
-                    isianQ2: "Berjalan dan berlari adalah gerak berpindah ....",
-                    isianA2: "Tempat",
-                    essayQ1: "Mengapa kita perlu pemanasan sebelum olahraga?",
-                    essayA1: "Agar otot lemas dan tidak cedera.",
-                    extraPG: [
-                        {
-                            question: "Jika tim kita kalah bermain, sikap kita harus ....",
-                            options: ["Lapang dada", "Marah-marah", "Menangis", "Mengejek lawan"],
-                            correctIndex: 0,
-                            media: null
-                        }
-                    ]
-                };
-            }
-
-            if (isPLBJ) {
-                return {
-                    goodBehavior1: "Menjaga budaya Betawi",
-                    goodBehavior2: "Menjaga kebersihan Jakarta",
-                    badBehavior1: "Mencoret dinding taman",
-                    badBehavior2: "Buang sampah ke kali",
-                    badBehavior3: "Mengejek lagu daerah",
-                    benefit1: "Jakarta bersih dan budaya lestari",
-                    isianQ1: "Boneka besar khas Betawi disebut ....",
-                    isianA1: "Ondel-ondel",
-                    isianQ2: "Minuman rempah khas Betawi adalah ....",
-                    isianA2: "Bir Pletok",
-                    essayQ1: "Sebutkan 2 makanan atau minuman khas Betawi!",
-                    essayA1: "Kerak telor dan bir pletok.",
-                    extraPG: [
-                        {
-                            question: "Lagu daerah dari Betawi (Jakarta) adalah ....",
-                            options: ["Kicir-Kicir", "Ampar-Ampar Pisang", "Apuse", "Gundul Pacul"],
-                            correctIndex: 0,
-                            media: null
-                        }
-                    ]
-                };
-            }
-
-            if (isAgama) {
-                return {
-                    goodBehavior1: "Berdoa sebelum belajar",
-                    goodBehavior2: "Berkata jujur dan sopan",
-                    badBehavior1: "Berbicara kasar",
-                    badBehavior2: "Mengganggu teman berdoa",
-                    badBehavior3: "Mengambil barang teman",
-                    benefit1: "Disayang Tuhan dan orang tua",
-                    isianQ1: "Sebelum belajar kita wajib membaca ....",
-                    isianA1: "Doa",
-                    isianQ2: "Kepada teman berbeda agama kita harus saling ....",
-                    isianA2: "Menghormati",
-                    essayQ1: "Tulis 2 contoh perbuatan baik kepada orang tua!",
-                    essayA1: "Mendengar nasihat dan membantu merapikan rumah.",
-                    extraPG: []
-                };
-            }
-
-            // Default untuk Pendidikan Pancasila, Bahasa Indonesia, IPAS, Seni Rupa
-            return {
-                goodBehavior1: "Mengerjakan tugas dengan tertib",
-                goodBehavior2: "Menjaga kebersihan kelas",
-                badBehavior1: "Buang sampah sembarangan",
-                badBehavior2: "Berbicara kasar ke teman",
-                badBehavior3: "Melanggar aturan kelas",
-                benefit1: "Belajar jadi nyaman dan rukun",
-                isianQ1: "Tugas guru harus dikerjakan dengan ....",
-                isianA1: "Tertib / jujur",
-                isianQ2: "Membersihkan kelas bersama membuat kerja cepat ....",
-                isianA2: "Selesai",
-                essayQ1: `Sebutkan 2 manfaat jika kita rajin belajar di sekolah!`,
-                essayA1: "1) Kelas jadi rukun. 2) Pelajaran mudah dipahami.",
-                extraPG: []
-            };
-        }
-
-        // Algoritma pemerataan kunci jawaban PG (A, B, C, D) secara acak seimbang
-        function balanceCorrectAnswers(pgQuestions) {
-            if (!pgQuestions || pgQuestions.length === 0) return [];
-            const total = pgQuestions.length;
-            // Buat target distribusi seimbang [0, 1, 2, 3, 0, 1, 2, 3, ...] lalu acak urutannya
-            let targetIndices = [];
-            for (let i = 0; i < total; i++) {
-                targetIndices.push(i % 4);
-            }
-            // Fisher-Yates shuffle agar posisi A, B, C, D tidak berpola mudah ditebak siswa
-            for (let i = targetIndices.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [targetIndices[i], targetIndices[j]] = [targetIndices[j], targetIndices[i]];
-            }
-
-            return pgQuestions.map((q, idx) => {
-                const desiredIdx = targetIndices[idx];
-                const currentIdx = q.correctIndex;
-                const opts = [...q.options];
-                while (opts.length < 4) opts.push("Jawaban lainnya");
-
-                if (currentIdx !== desiredIdx && opts[currentIdx] !== undefined) {
-                    // Tukar posisi teks jawaban yang benar ke posisi target (desiredIdx)
-                    const correctText = opts[currentIdx];
-                    opts[currentIdx] = opts[desiredIdx];
-                    opts[desiredIdx] = correctText;
-                }
-                return {
-                    ...q,
-                    options: opts,
-                    correctIndex: desiredIdx
-                };
-            });
         }
 
         // =========================================================================
-        // 9. RENDER LEMBAR SOAL FOLIO & KUNCI JAWABAN
+        // 9. RENDER LEMBAR SOAL FOLIO & MODE EDIT MANUAL
         // =========================================================================
         function renderExamPaper() {
             const container = document.getElementById('exam-questions-container');
             const editableAttr = state.isEditMode ? 'contenteditable="true"' : '';
-            const editHoverClass = state.isEditMode ? 'hover:bg-blue-50/60 focus:bg-yellow-50 rounded px-0.5 outline-none transition' : '';
-            const letters = ['A', 'B', 'C', 'D'];
+            const editHoverClass = state.isEditMode ? 'outline-none focus:bg-yellow-50 hover:bg-blue-50/40 rounded px-0.5 transition' : '';
+            const showAnswerKey = document.getElementById('toggle-answer-key').checked;
 
-            // Bungkus seluruh soal ke dalam layout 2 kolom agar muat maksimal 20 soal dalam 1 lembar Folio
             let html = '<div class="two-column-exam">';
 
-            // --- BAGIAN I: PILIHAN GANDA ---
+            // BAGIAN I: PILIHAN GANDA
             if (state.questions.pg.length > 0) {
                 html += `
-                <div class="mb-2">
-                    <p class="font-bold mb-1 ${editHoverClass}" style="break-after: avoid; page-break-after: avoid;" ${editableAttr}>I. Berilah tanda silang (X) pada huruf A, B, C, atau D pada jawaban yang benar!</p>
-                    <div class="space-y-1.5">
+                    <div class="mb-2.5">
+                        <p class="font-bold mb-1 question-item">I. Berilah tanda silang (X) pada huruf A, B, C, atau D pada jawaban yang benar!</p>
+                        <div class="space-y-1.5">
                 `;
-
-                state.questions.pg.forEach((q, idx) => {
+                state.questions.pg.forEach((item, idx) => {
                     html += `
-                    <div class="question-item flex items-start gap-1.5">
-                        <span class="font-semibold min-w-[18px]">${idx + 1}.</span>
-                        <div class="flex-1">
-                            ${renderMediaBlock(q.media, 'pg', idx)}
-                            <div class="${editHoverClass}" ${editableAttr} onblur="updateQuestionText('pg', ${idx}, this.innerText)">${q.question}</div>
-                            <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 mt-0.5">
-                                ${q.options.map((opt, optIdx) => `
-                                    <div class="flex items-start gap-1">
-                                        <span class="font-semibold">${letters[optIdx]}.</span>
-                                        <span class="flex-1 ${editHoverClass}" ${editableAttr} onblur="updatePgOptionText(${idx}, ${optIdx}, this.innerText)">${opt}</span>
+                        <div class="question-item pl-1">
+                            <div class="flex items-start gap-1">
+                                <span class="font-semibold min-w-[16px]">${idx + 1}.</span>
+                                <div class="flex-1">
+                                    <div ${editableAttr} onblur="updateQuestionText('pg', ${idx}, 'tanya', this.innerText)" class="${editHoverClass}">${item.tanya}</div>
+                                    ${item.mediaHtml ? `<div class="my-1 relative group inline-block">${item.mediaHtml}<button onclick="removeMedia('pg', ${idx})" class="no-print absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-4 h-4 text-[10px] flex items-center justify-center shadow" title="Hapus Gambar">×</button></div>` : ''}
+                                    <div class="grid grid-cols-2 gap-x-2 gap-y-0 mt-0.5 text-[9.5pt]">
+                                        <div><strong>A.</strong> <span ${editableAttr} onblur="updateOptionText(${idx}, 'A', this.innerText)" class="${editHoverClass}">${item.opsi.A}</span></div>
+                                        <div><strong>B.</strong> <span ${editableAttr} onblur="updateOptionText(${idx}, 'B', this.innerText)" class="${editHoverClass}">${item.opsi.B}</span></div>
+                                        <div><strong>C.</strong> <span ${editableAttr} onblur="updateOptionText(${idx}, 'C', this.innerText)" class="${editHoverClass}">${item.opsi.C}</span></div>
+                                        <div><strong>D.</strong> <span ${editableAttr} onblur="updateOptionText(${idx}, 'D', this.innerText)" class="${editHoverClass}">${item.opsi.D}</span></div>
                                     </div>
-                                `).join('')}
+                                </div>
                             </div>
                         </div>
-                    </div>
                     `;
                 });
-
                 html += `</div></div>`;
             }
 
-            // --- BAGIAN II: URAIAN SINGKAT / ISIAN ---
+            // BAGIAN II: URAIAN SINGKAT / ISIAN
             if (state.questions.isian.length > 0) {
                 html += `
-                <div class="mb-2 pt-1">
-                    <p class="font-bold mb-1 ${editHoverClass}" style="break-after: avoid; page-break-after: avoid;" ${editableAttr}>II. Isilah titik-titik di bawah ini dengan jawaban yang tepat!</p>
-                    <div class="space-y-1.5">
+                    <div class="mb-2.5">
+                        <p class="font-bold mb-1 question-item">II. Isilah titik-titik di bawah ini dengan jawaban yang tepat!</p>
+                        <div class="space-y-1">
                 `;
-
-                state.questions.isian.forEach((q, idx) => {
+                state.questions.isian.forEach((item, idx) => {
                     html += `
-                    <div class="question-item flex items-start gap-1.5">
-                        <span class="font-semibold min-w-[18px]">${idx + 1}.</span>
-                        <div class="flex-1">
-                            ${renderMediaBlock(q.media, 'isian', idx)}
-                            <div class="${editHoverClass}" ${editableAttr} onblur="updateQuestionText('isian', ${idx}, this.innerText)">${q.question}</div>
+                        <div class="question-item pl-1 flex items-start gap-1">
+                            <span class="font-semibold min-w-[16px]">${idx + 1}.</span>
+                            <div class="flex-1">
+                                <div ${editableAttr} onblur="updateQuestionText('isian', ${idx}, 'tanya', this.innerText)" class="${editHoverClass}">${item.tanya}</div>
+                                ${item.mediaHtml ? `<div class="my-1 relative inline-block">${item.mediaHtml}<button onclick="removeMedia('isian', ${idx})" class="no-print absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-4 h-4 text-[10px] flex items-center justify-center shadow">×</button></div>` : ''}
+                            </div>
                         </div>
-                    </div>
                     `;
                 });
-
                 html += `</div></div>`;
             }
 
-            // --- BAGIAN III: ESSAY / URAIAN ---
+            // BAGIAN III: ESSAY / URAIAN
             if (state.questions.essay.length > 0) {
                 html += `
-                <div class="pt-1">
-                    <p class="font-bold mb-1 ${editHoverClass}" style="break-after: avoid; page-break-after: avoid;" ${editableAttr}>III. Jawablah pertanyaan di bawah ini dengan benar!</p>
-                    <div class="space-y-1.5">
+                    <div class="mb-2">
+                        <p class="font-bold mb-1 question-item">III. Jawablah pertanyaan di bawah ini dengan benar!</p>
+                        <div class="space-y-1.5">
                 `;
-
-                state.questions.essay.forEach((q, idx) => {
+                state.questions.essay.forEach((item, idx) => {
                     html += `
-                    <div class="question-item flex items-start gap-1.5">
-                        <span class="font-semibold min-w-[18px]">${idx + 1}.</span>
-                        <div class="flex-1">
-                            ${renderMediaBlock(q.media, 'essay', idx)}
-                            <div class="${editHoverClass}" ${editableAttr} onblur="updateQuestionText('essay', ${idx}, this.innerText)">${q.question}</div>
-                            <div class="mt-1 border-b border-dotted border-slate-400 h-3.5"></div>
-                            <div class="mt-0.5 border-b border-dotted border-slate-400 h-3.5"></div>
+                        <div class="question-item pl-1 flex items-start gap-1">
+                            <span class="font-semibold min-w-[16px]">${idx + 1}.</span>
+                            <div class="flex-1">
+                                <div ${editableAttr} onblur="updateQuestionText('essay', ${idx}, 'tanya', this.innerText)" class="${editHoverClass}">${item.tanya}</div>
+                                ${item.mediaHtml ? `<div class="my-1 relative inline-block">${item.mediaHtml}<button onclick="removeMedia('essay', ${idx})" class="no-print absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-4 h-4 text-[10px] flex items-center justify-center shadow">×</button></div>` : ''}
+                                <div class="mt-1 border-b border-dotted border-slate-400 h-3"></div>
+                                <div class="mt-1 border-b border-dotted border-slate-400 h-3"></div>
+                            </div>
                         </div>
-                    </div>
                     `;
                 });
-
                 html += `</div></div>`;
             }
 
-            html += '</div>'; // Tutup container 2 kolom
+            html += '</div>'; // Tutup .two-column-exam
 
-            // --- LEMBAR KUNCI JAWABAN (OPSIONAL / HALAMAN TERPISAH SAAT CETAK) ---
-            const showAnswerKey = document.getElementById('toggle-answer-key').checked;
+            // LEMBAR KUNCI JAWABAN (Opsional ikut dicetak)
             if (showAnswerKey && (state.questions.pg.length > 0 || state.questions.isian.length > 0 || state.questions.essay.length > 0)) {
                 html += `
-                <div class="page-break pt-6 mt-8 border-t-2 border-dashed border-slate-400">
-                    <h4 class="font-bold text-center uppercase underline mb-3">KUNCI JAWABAN ULANGAN HARIAN</h4>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-[10.5pt]">
+                    <div class="mt-4 pt-2 border-t-2 border-dashed border-slate-400 question-item">
+                        <h4 class="font-bold text-center uppercase underline mb-2 text-[10pt]">KUNCI JAWABAN ULANGAN HARIAN</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-[9pt]">
                 `;
 
                 if (state.questions.pg.length > 0) {
-                    html += `
-                    <div class="border border-black p-2.5">
-                        <p class="font-bold underline mb-1">I. Pilihan Ganda</p>
-                        <div class="grid grid-cols-2 gap-x-2">
-                            ${state.questions.pg.map((q, idx) => `
-                                <div>${idx + 1}. <strong>${letters[q.correctIndex]}</strong></div>
-                            `).join('')}
-                        </div>
-                    </div>`;
+                    html += `<div class="border border-black p-1.5"><p class="font-bold underline mb-1">I. Pilihan Ganda</p><div class="grid grid-cols-2 gap-x-2">`;
+                    state.questions.pg.forEach((item, idx) => {
+                        html += `<div>${idx + 1}. <strong>${item.kunci}</strong></div>`;
+                    });
+                    html += `</div></div>`;
                 }
 
                 if (state.questions.isian.length > 0) {
-                    html += `
-                    <div class="border border-black p-2.5">
-                        <p class="font-bold underline mb-1">II. Uraian Singkat</p>
-                        <div class="space-y-1">
-                            ${state.questions.isian.map((q, idx) => `
-                                <div class="${editHoverClass}" ${editableAttr}>${idx + 1}. ${q.answer}</div>
-                            `).join('')}
-                        </div>
-                    </div>`;
+                    html += `<div class="border border-black p-1.5"><p class="font-bold underline mb-1">II. Uraian Singkat</p>`;
+                    state.questions.isian.forEach((item, idx) => {
+                        html += `<div>${idx + 1}. <span ${editableAttr} class="${editHoverClass}">${item.jawaban}</span></div>`;
+                    });
+                    html += `</div>`;
                 }
 
                 if (state.questions.essay.length > 0) {
-                    html += `
-                    <div class="border border-black p-2.5">
-                        <p class="font-bold underline mb-1">III. Essay / Uraian</p>
-                        <div class="space-y-1">
-                            ${state.questions.essay.map((q, idx) => `
-                                <div class="${editHoverClass}" ${editableAttr}>${idx + 1}. ${q.answer}</div>
-                            `).join('')}
-                        </div>
-                    </div>`;
+                    html += `<div class="border border-black p-1.5"><p class="font-bold underline mb-1">III. Essay / Uraian</p>`;
+                    state.questions.essay.forEach((item, idx) => {
+                        html += `<div class="mb-0.5">${idx + 1}. <span ${editableAttr} class="${editHoverClass}">${item.jawaban}</span></div>`;
+                    });
+                    html += `</div>`;
                 }
 
                 html += `</div></div>`;
             }
 
             container.innerHTML = html;
-            updateKeyDistributionBadge();
         }
 
-        function renderMediaBlock(media, type, idx) {
-            if (!media) return '';
-            const removeBtn = state.isEditMode
-                ? `<button type="button" onclick="removeMediaFromQuestion('${type}', ${idx})" class="no-print ml-2 text-[10px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded hover:bg-red-200">Hapus Gambar</button>`
-                : '';
-
-            if (media.kind === 'svg') {
-                return `
-                <div class="my-2 flex items-center">
-                    <div class="border border-slate-300 p-2 rounded bg-white inline-block">${media.content}</div>
-                    ${removeBtn}
-                </div>`;
-            }
-            return `
-            <div class="my-2 flex items-center">
-                <img src="${media.content}" alt="Gambar Soal" class="max-h-40 rounded border border-slate-300 object-contain">
-                ${removeBtn}
-            </div>`;
-        }
-
-        function updateKeyDistributionBadge() {
-            const counts = [0, 0, 0, 0];
-            state.questions.pg.forEach(q => {
-                if (q.correctIndex >= 0 && q.correctIndex < 4) counts[q.correctIndex]++;
-            });
-            document.getElementById('key-distribution-badge').textContent =
-                `Sebaran Kunci PG: A:${counts[0]} | B:${counts[1]} | C:${counts[2]} | D:${counts[3]}`;
-        }
-
-        // =========================================================================
-        // 10. EDIT MANUAL SOAL & TOGGLE MODE EDIT
-        // =========================================================================
         function toggleEditMode() {
             state.isEditMode = !state.isEditMode;
-            document.getElementById('edit-status-text').textContent = state.isEditMode ? 'AKTIF' : 'NONAKTIF';
+            const statusText = document.getElementById('edit-status-text');
+            statusText.textContent = state.isEditMode ? 'AKTIF' : 'NONAKTIF';
             renderExamPaper();
-            showToast(state.isEditMode ? "Mode Edit Manual diaktifkan. Klik teks soal untuk mengedit." : "Mode Pratinjau Bersih aktif.", 'info');
+            showToast(state.isEditMode ? 'Mode Edit Manual diaktifkan. Klik langsung pada teks soal atau kop surat untuk mengubah.' : 'Mode Edit Manual dinonaktifkan.', 'info');
         }
 
-        function updateQuestionText(type, idx, newText) {
-            if (state.questions[type] && state.questions[type][idx]) {
-                state.questions[type][idx].question = newText.trim();
+        function updateQuestionText(type, index, field, newText) {
+            if (state.questions[type] && state.questions[type][index]) {
+                state.questions[type][index][field] = newText;
             }
         }
 
-        function updatePgOptionText(qIdx, optIdx, newText) {
-            if (state.questions.pg[qIdx]) {
-                state.questions.pg[qIdx].options[optIdx] = newText.trim();
+        function updateOptionText(index, optKey, newText) {
+            if (state.questions.pg[index] && state.questions.pg[index].opsi) {
+                state.questions.pg[index].opsi[optKey] = newText;
+            }
+        }
+
+        function removeMedia(type, index) {
+            if (state.questions[type] && state.questions[type][index]) {
+                state.questions[type][index].mediaHtml = '';
+                renderExamPaper();
+                showToast('Gambar/SVG dihapus dari soal.', 'info');
             }
         }
 
         // =========================================================================
-        // 11. INSERT GAMBAR & SVG (SVP) KE DALAM SOAL
+        // 10. INSERT GAMBAR & SVG (AI IMAGE, UPLOAD MANUAL, PRESET/CUSTOM SVG)
         // =========================================================================
         function populateQuestionSelector() {
             const type = document.getElementById('img-target-type').value;
             const numSelect = document.getElementById('img-target-num');
             numSelect.innerHTML = '';
-
             const list = state.questions[type] || [];
             if (list.length === 0) {
                 const opt = document.createElement('option');
-                opt.value = "-1";
-                opt.textContent = "Belum ada soal";
+                opt.value = -1;
+                opt.textContent = 'Belum ada soal';
                 numSelect.appendChild(opt);
                 return;
             }
-
-            list.forEach((_, i) => {
+            list.forEach((_, idx) => {
                 const opt = document.createElement('option');
-                opt.value = i;
-                opt.textContent = `Soal No. ${i + 1}`;
+                opt.value = idx;
+                opt.textContent = `Soal No. ${idx + 1}`;
                 numSelect.appendChild(opt);
             });
         }
 
         function switchImgTab(tab) {
             ['ai', 'upload', 'svg'].forEach(t => {
-                document.getElementById(`panel-img-${t}`).classList.toggle('hidden', t !== tab);
+                document.getElementById(`panel-img-${t}`).classList.add('hidden');
                 const btn = document.getElementById(`tab-img-${t}`);
-                if (t === tab) {
-                    btn.className = "py-1.5 rounded-lg bg-white text-indigo-700 shadow-sm";
-                } else {
-                    btn.className = "py-1.5 rounded-lg text-slate-600 hover:text-slate-900";
-                }
+                btn.classList.remove('bg-white', 'text-indigo-700', 'shadow-sm');
+                btn.classList.add('text-slate-600');
             });
+            document.getElementById(`panel-img-${tab}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-img-${tab}`);
+            activeBtn.classList.add('bg-white', 'text-indigo-700', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-600');
+        }
+
+        function attachMediaToTarget(htmlContent) {
+            const type = document.getElementById('img-target-type').value;
+            const idx = parseInt(document.getElementById('img-target-num').value);
+            if (idx < 0 || !state.questions[type] || !state.questions[type][idx]) {
+                showToast('Pilih nomor soal tujuan terlebih dahulu.', 'warning');
+                return;
+            }
+            state.questions[type][idx].mediaHtml = htmlContent;
+            renderExamPaper();
+            showToast(`Gambar/ilustrasi berhasil disisipkan ke Soal No. ${idx + 1}!`, 'success');
+        }
+
+        function generateLocalCanvasIllustration(label) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 280;
+            canvas.height = 150;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+
+            const lower = label.toLowerCase();
+            if (lower.includes('pecahan') || lower.includes('pizza') || lower.includes('lingkaran')) {
+                ctx.beginPath();
+                ctx.arc(140, 72, 46, 0, Math.PI * 2);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(140, 72);
+                ctx.arc(140, 72, 46, -Math.PI / 2, Math.PI);
+                ctx.closePath();
+                ctx.fillStyle = '#3b82f6';
+                ctx.fill();
+                ctx.stroke();
+            } else if (lower.includes('segitiga') || lower.includes('persegi') || lower.includes('bangun')) {
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(45, 35, 70, 70);
+                ctx.strokeRect(45, 35, 70, 70);
+
+                ctx.beginPath();
+                ctx.moveTo(185, 32);
+                ctx.lineTo(145, 105);
+                ctx.lineTo(225, 105);
+                ctx.closePath();
+                ctx.fillStyle = '#bbf7d0';
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#dbeafe';
+                ctx.fillRect(24, 24, 232, 102);
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'bold 13px sans-serif';
+                ctx.textAlign = 'center';
+                const shortText = label.length > 32 ? label.substring(0, 32) + '...' : label;
+                ctx.fillText(shortText, 140, 80);
+            }
+            return canvas.toDataURL('image/png');
         }
 
         async function generateAIImageForQuestion() {
-            const type = document.getElementById('img-target-type').value;
-            const idx = parseInt(document.getElementById('img-target-num').value);
             const promptText = document.getElementById('ai-img-prompt').value.trim();
-
-            if (idx < 0 || !state.questions[type][idx]) {
-                showToast("Pilih nomor soal yang valid terlebih dahulu.", 'warning');
-                return;
-            }
             if (!promptText) {
-                showToast("Tuliskan deskripsi gambar yang ingin dibuat.", 'warning');
+                showToast('Tuliskan deskripsi gambar yang ingin dibuat.', 'warning');
                 return;
             }
-
             const btn = document.getElementById('btn-gen-img');
+            const orig = btn.innerHTML;
             btn.disabled = true;
-            btn.textContent = "Membuat gambar ilustrasi...";
+            btn.innerHTML = '<span>Membuat Gambar...</span>';
 
-            const apiKey = (document.getElementById('optional-api-key')?.value || "").trim();
-
-            // JIKA TANPA API KEY -> BUAT ILUSTRASI SVG EDUKASI OTOMATIS BERDASARKAN KATA KUNCI PROMPT
-            if (!apiKey) {
-                const generatedSvg = generateLocalEduIllustrationSVG(promptText);
-                state.questions[type][idx].media = {
-                    kind: 'svg',
-                    content: generatedSvg
-                };
-                renderExamPaper();
+            const userApiKey = (document.getElementById('optional-api-key')?.value || '').trim();
+            if (!userApiKey) {
+                const dataUrl = generateLocalCanvasIllustration(promptText);
+                attachMediaToTarget(`<img src="${dataUrl}" alt="${promptText}" class="max-h-32 border border-slate-300 rounded p-1 bg-white">`);
                 btn.disabled = false;
-                btn.innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Buat & Sisipkan Gambar</span>`;
-                lucide.createIcons();
-                showToast(`Ilustrasi edukasi otomatis disisipkan ke Soal No. ${idx + 1} (Tanpa API Key)!`, 'success');
+                btn.innerHTML = orig;
                 return;
             }
 
             try {
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent?key=${apiKey}`;
-                const payload = {
-                    contents: [{
-                        parts: [{
-                            text: `Ilustrasi edukasi buku pelajaran Sekolah Dasar, latar belakang putih bersih, garis tegas dan ramah anak: ${promptText}`
-                        }]
-                    }],
-                    generationConfig: {
-                        responseModalities: ['TEXT', 'IMAGE']
-                    }
-                };
-
-                const result = await fetchWithBackoff(apiUrl, payload);
-                const base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
-
-                if (base64Data) {
-                    state.questions[type][idx].media = {
-                        kind: 'image',
-                        content: `data:image/png;base64,${base64Data}`
-                    };
-                    renderExamPaper();
-                    showToast(`Gambar berhasil disisipkan ke Soal No. ${idx + 1}!`, 'success');
-                } else {
-                    const generatedSvg = generateLocalEduIllustrationSVG(promptText);
-                    state.questions[type][idx].media = { kind: 'svg', content: generatedSvg };
-                    renderExamPaper();
-                    showToast(`Ilustrasi edukasi SVG disisipkan ke Soal No. ${idx + 1}!`, 'success');
-                }
-            } catch (e) {
-                const generatedSvg = generateLocalEduIllustrationSVG(promptText);
-                state.questions[type][idx].media = { kind: 'svg', content: generatedSvg };
-                renderExamPaper();
-                showToast(`Ilustrasi edukasi SVG disisipkan ke Soal No. ${idx + 1}!`, 'success');
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${userApiKey}`;
+                const data = await fetchWithBackoff(url, {
+                    instances: [{ prompt: `Simple black and white or clean educational textbook illustration for elementary school test paper, white background: ${promptText}` }],
+                    parameters: { sampleCount: 1 }
+                });
+                const b64 = data.predictions?.[0]?.bytesBase64Encoded;
+                if (!b64) throw new Error('Gambar tidak tersedia.');
+                const imgTag = `<img src="data:image/png;base64,${b64}" alt="${promptText}" class="max-h-36 border border-slate-300 rounded p-1 bg-white">`;
+                attachMediaToTarget(imgTag);
+            } catch (err) {
+                console.error(err);
+                const dataUrl = generateLocalCanvasIllustration(promptText);
+                attachMediaToTarget(`<img src="${dataUrl}" alt="${promptText}" class="max-h-32 border border-slate-300 rounded p-1 bg-white">`);
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Buat & Sisipkan Gambar AI</span>`;
-                lucide.createIcons();
+                btn.innerHTML = orig;
             }
-        }
-
-        // Generator ilustrasi SVG otomatis tanpa API Key berdasarkan kata kunci guru
-        function generateLocalEduIllustrationSVG(promptText) {
-            const p = promptText.toLowerCase();
-            if (p.includes('jam') || p.includes('waktu')) return svgPresets.jam_dinding;
-            if (p.includes('pecahan') || p.includes('pizza') || p.includes('lingkaran')) return svgPresets.pecahan;
-            if (p.includes('rambu') || p.includes('lalu lintas') || p.includes('jalan')) return svgPresets.rambu;
-            if (p.includes('persegi') || p.includes('bangun') || p.includes('luas') || p.includes('keliling')) return svgPresets.bangun_datar;
-            if (p.includes('segitiga')) {
-                return `<svg width="140" height="100" viewBox="0 0 140 100" xmlns="http://www.w3.org/2000/svg"><polygon points="70,12 18,86 122,86" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/><text x="52" y="97" font-size="10" font-family="Arial">Alas = 8 cm</text></svg>`;
-            }
-            // Kartu ilustrasi berlabel otomatis untuk topik umum
-            const safeLabel = promptText.replace(/[<>&"']/g, '').slice(0, 34);
-            return `<svg width="210" height="82" viewBox="0 0 210 82" xmlns="http://www.w3.org/2000/svg">
-                <rect x="4" y="4" width="202" height="74" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
-                <circle cx="34" cy="41" r="18" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
-                <polygon points="34,28 24,48 44,48" fill="#1d4ed8"/>
-                <text x="62" y="37" font-size="10" font-weight="bold" font-family="Arial" fill="#0f172a">Ilustrasi Soal:</text>
-                <text x="62" y="52" font-size="9.5" font-family="Arial" fill="#334155">${safeLabel}</text>
-            </svg>`;
         }
 
         function insertUploadedImageToQuestion(event) {
             const file = event.target.files[0];
             if (!file) return;
-            const type = document.getElementById('img-target-type').value;
-            const idx = parseInt(document.getElementById('img-target-num').value);
-
-            if (idx < 0 || !state.questions[type][idx]) {
-                showToast("Pilih nomor soal yang valid terlebih dahulu.", 'warning');
-                return;
-            }
-
             const reader = new FileReader();
             reader.onload = function(e) {
-                state.questions[type][idx].media = {
-                    kind: 'image',
-                    content: e.target.result
-                };
-                renderExamPaper();
-                showToast(`Gambar berhasil diunggah ke Soal No. ${idx + 1}!`, 'success');
+                const imgTag = `<img src="${e.target.result}" alt="Gambar Soal" class="max-h-36 border border-slate-300 rounded p-1 bg-white">`;
+                attachMediaToTarget(imgTag);
             };
             reader.readAsDataURL(file);
         }
 
-        const svgPresets = {
-            bangun_datar: `<svg width="160" height="100" viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="20" width="100" height="60" fill="#dbeafe" stroke="#1e40af" stroke-width="2"/><text x="55" y="15" font-size="11" font-family="Arial">10 cm</text><text x="125" y="55" font-size="11" font-family="Arial">6 cm</text></svg>`,
-            jam_dinding: `<svg width="110" height="110" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg"><circle cx="55" cy="55" r="48" fill="#fff" stroke="#000" stroke-width="2.5"/><text x="50" y="20" font-size="11" font-weight="bold">12</text><text x="90" y="59" font-size="11" font-weight="bold">3</text><text x="52" y="98" font-size="11" font-weight="bold">6</text><text x="13" y="59" font-size="11" font-weight="bold">9</text><line x1="55" y1="55" x2="55" y2="26" stroke="#000" stroke-width="2.5"/><line x1="55" y1="55" x2="80" y2="55" stroke="#dc2626" stroke-width="2"/><circle cx="55" cy="55" r="3" fill="#000"/></svg>`,
-            pecahan: `<svg width="110" height="110" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg"><circle cx="55" cy="55" r="45" fill="#fff" stroke="#000" stroke-width="2"/><path d="M55,55 L55,10 A45,45 0 0,1 100,55 Z" fill="#93c5fd" stroke="#000" stroke-width="1.5"/><path d="M55,55 L100,55 A45,45 0 0,1 55,100 Z" fill="#93c5fd" stroke="#000" stroke-width="1.5"/><line x1="55" y1="10" x2="55" y2="100" stroke="#000" stroke-width="1.5"/><line x1="10" y1="55" x2="100" y2="55" stroke="#000" stroke-width="1.5"/></svg>`,
-            rambu: `<svg width="100" height="110" viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg"><rect x="32" y="10" width="36" height="80" rx="8" fill="#1e293b"/><circle cx="50" cy="27" r="9" fill="#ef4444"/><circle cx="50" cy="50" r="9" fill="#eab308"/><circle cx="50" cy="73" r="9" fill="#22c55e"/><rect x="46" y="90" width="8" height="18" fill="#64748b"/></svg>`
-        };
-
-        function insertPresetSVG(key) {
-            document.getElementById('custom-svg-code').value = svgPresets[key] || '';
-            insertCustomSVGToQuestion();
+        function insertPresetSVG(presetType) {
+            const presets = {
+                bangun_datar: `<svg viewBox="0 0 220 90" width="200" height="82" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="15" width="60" height="60" fill="#f8fafc" stroke="#000" stroke-width="2"/><text x="40" y="50" font-size="11" text-anchor="middle">Persegi</text><polygon points="145,15 110,75 180,75" fill="#f8fafc" stroke="#000" stroke-width="2"/><text x="145" y="65" font-size="10" text-anchor="middle">Segitiga</text></svg>`,
+                jam_dinding: `<svg viewBox="0 0 100 100" width="90" height="90" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="44" fill="#fff" stroke="#000" stroke-width="2.5"/><text x="50" y="18" font-size="10" text-anchor="middle" font-weight="bold">12</text><text x="84" y="53" font-size="10" text-anchor="middle" font-weight="bold">3</text><text x="50" y="90" font-size="10" text-anchor="middle" font-weight="bold">6</text><text x="16" y="53" font-size="10" text-anchor="middle" font-weight="bold">9</text><line x1="50" y1="50" x2="50" y2="24" stroke="#000" stroke-width="2.5" stroke-linecap="round"/><line x1="50" y1="50" x2="72" y2="50" stroke="#000" stroke-width="2" stroke-linecap="round"/><circle cx="50" cy="50" r="3" fill="#000"/></svg>`,
+                pecahan: `<svg viewBox="0 0 100 100" width="90" height="90" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="42" fill="#fff" stroke="#000" stroke-width="2"/><path d="M50,50 L50,8 A42,42 0 0,1 92,50 Z" fill="#94a3b8" stroke="#000" stroke-width="1.5"/><path d="M50,50 L92,50 A42,42 0 0,1 50,92 Z" fill="#94a3b8" stroke="#000" stroke-width="1.5"/><line x1="50" y1="8" x2="50" y2="92" stroke="#000" stroke-width="1.5"/><line x1="8" y1="50" x2="92" y2="50" stroke="#000" stroke-width="1.5"/></svg>`,
+                rambu: `<svg viewBox="0 0 90 90" width="82" height="82" xmlns="http://www.w3.org/2000/svg"><circle cx="45" cy="45" r="38" fill="#ef4444" stroke="#000" stroke-width="2"/><circle cx="45" cy="45" r="26" fill="#fff"/><text x="45" y="53" font-size="24" font-weight="bold" text-anchor="middle" fill="#000">P</text><line x1="22" y1="22" x2="68" y2="68" stroke="#ef4444" stroke-width="6"/></svg>`
+            };
+            const svgCode = presets[presetType] || '';
+            document.getElementById('custom-svg-code').value = svgCode;
+            attachMediaToTarget(`<div class="inline-block p-1 border border-slate-300 rounded bg-white">${svgCode}</div>`);
         }
 
         function insertCustomSVGToQuestion() {
-            const type = document.getElementById('img-target-type').value;
-            const idx = parseInt(document.getElementById('img-target-num').value);
             const svgCode = document.getElementById('custom-svg-code').value.trim();
-
-            if (idx < 0 || !state.questions[type][idx]) {
-                showToast("Pilih nomor soal yang valid terlebih dahulu.", 'warning');
-                return;
-            }
             if (!svgCode.startsWith('<svg')) {
-                showToast("Masukkan kode <svg>...</svg> yang valid.", 'warning');
+                showToast('Masukkan kode tag <svg>...</svg> yang valid.', 'warning');
                 return;
             }
-
-            state.questions[type][idx].media = {
-                kind: 'svg',
-                content: svgCode
-            };
-            renderExamPaper();
-            showToast(`Grafik SVG berhasil disisipkan ke Soal No. ${idx + 1}!`, 'success');
+            attachMediaToTarget(`<div class="inline-block p-1 border border-slate-300 rounded bg-white">${svgCode}</div>`);
         }
 
-        function removeMediaFromQuestion(type, idx) {
-            if (state.questions[type] && state.questions[type][idx]) {
-                state.questions[type][idx].media = null;
-                renderExamPaper();
-                showToast("Gambar dihapus dari soal.", 'info');
-            }
+        // =========================================================================
+        // 11. CONTOH SOAL AWAL SAAT HALAMAN DIBUKA
+        // =========================================================================
+        function generateSampleInitialQuestions() {
+            state.questions = {
+                pg: [
+                    {
+                        tanya: "Lambang sila pertama Pancasila adalah ....",
+                        opsi: { A: "Bintang", B: "Rantai", C: "Pohon beringin", D: "Kepala banteng" },
+                        kunci: "A",
+                        mediaHtml: ""
+                    },
+                    {
+                        tanya: "Saat teman sedang berdoa, sikap kita harus ....",
+                        opsi: { A: "Mengajaknya main", B: "Menghormati", C: "Berteriak keras", D: "Menertawakan" },
+                        kunci: "B",
+                        mediaHtml: ""
+                    },
+                    {
+                        tanya: "Contoh sikap rukun di sekolah adalah ....",
+                        opsi: { A: "Memilih teman", B: "Bertengkar", C: "Piket kelas bersama", D: "Mengejek teman" },
+                        kunci: "C",
+                        mediaHtml: ""
+                    },
+                    {
+                        tanya: "Memilih ketua kelas dengan musyawarah sesuai sila ke-....",
+                        opsi: { A: "Satu", B: "Dua", C: "Tiga", D: "Empat" },
+                        kunci: "D",
+                        mediaHtml: ""
+                    }
+                ],
+                isian: [
+                    { tanya: "Rantai adalah lambang Pancasila sila ke-....", jawaban: "Dua (2)", mediaHtml: "" },
+                    { tanya: "Menolong teman yang jatuh adalah perbuatan ....", jawaban: "Terpuji / baik", mediaHtml: "" }
+                ],
+                essay: [
+                    { tanya: "Tulis 2 contoh sikap rukun di sekolah!", jawaban: "1) Bermain bersama semua teman. 2) Piket kelas bersama.", mediaHtml: "" }
+                ]
+            };
+            updateKeyDistributionBadge();
+            renderExamPaper();
+            populateQuestionSelector();
         }
 
         // =========================================================================
         // 12. CETAK KERTAS FOLIO (F4)
         // =========================================================================
         function printExam() {
-            const fileNameTitle = updateDocumentTitleForSave() || 'UH-Soal-SD';
+            const fileNameTitle = getFormattedSaveFileName();
             showToast(`Menyiapkan cetak/simpan "${fileNameTitle}" (Folio 215 x 330 mm)...`, "info");
             const folioEl = document.getElementById('folio-paper');
             if (!folioEl) return;
 
-            // Membuka jendela cetak khusus F4 agar selalu berfungsi baik di browser maupun mode preview iframe
             const printWindow = window.open('', '_blank', 'width=900,height=1100');
             if (printWindow) {
                 const clone = folioEl.cloneNode(true);
-                // Hapus tombol hapus gambar saat dicetak
                 clone.querySelectorAll('.no-print').forEach(el => el.remove());
+                clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
 
                 printWindow.document.open();
-                printWindow.document.write(`
-                    <!DOCTYPE html>
-                    <html lang="id">
-                    <head>
-                        <meta charset="UTF-8">
-                        <title>${fileNameTitle}</title>
-                        <script src="https://cdn.tailwindcss.com"><\/script>
-                        <style>
-                            @page {
-                                size: 215mm 330mm;
-                                margin: 9mm 11mm;
-                            }
-                            body {
-                                font-family: 'Times New Roman', Times, serif;
-                                color: #000;
-                                background: #fff;
-                                margin: 0;
-                                padding: 0;
-                            }
-                            .folio-sheet {
-                                width: 100%;
-                                padding: 0;
-                                margin: 0;
-                            }
-                            .two-column-exam {
-                                column-count: 2;
-                                column-gap: 7mm;
-                                column-rule: 0.75pt solid #94a3b8;
-                            }
-                            .kop-border {
-                                border-bottom: 2.5px solid #000;
-                                padding-bottom: 2px;
-                                margin-bottom: 8px;
-                            }
-                            .kop-border-inner {
-                                border-bottom: 1px solid #000;
-                                padding-bottom: 4px;
-                            }
-                            .question-item {
-                                break-inside: avoid;
-                                page-break-inside: avoid;
-                                margin-bottom: 5px;
-                            }
-                            .page-break {
-                                page-break-before: always;
-                                break-before: page;
-                            }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="folio-sheet">${clone.innerHTML}</div>
-                        <script>
-                            window.onload = function() {
-                                setTimeout(function() {
-                                    window.focus();
-                                    window.print();
-                                }, 400);
-                            };
-                        <\/script>
-                    </body>
-                    </html>
-                `);
-                printWindow.document.close();
-            } else {
-                // Fallback jika pop-up diblokir browser
+                printWindow.document.write(`<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>${fileNameTitle}</title>
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <style>
+        @page {
+            size: 215mm 330mm;
+            margin: 9mm 11mm;
+        }
+        body {
+            background: #ffffff;
+            color: #000000;
+            font-family: 'Times New Roman', Times, serif;
+            margin: 0;
+            padding: 0;
+        }
+        .folio-sheet {
+            width: 100%;
+            margin: 0 auto;
+            padding: 0;
+            box-shadow: none !important;
+        }
+        .kop-border {
+            border-bottom: 2.5px solid #000;
+            padding-bottom: 2px;
+            margin-bottom: 8px;
+        }
+        .kop-border-inner {
+            border-bottom: 1px solid #000;
+            padding-bottom: 4px;
+        }
+        .two-column-exam {
+            column-count: 2;
+            column-gap: 7mm;
+            column-rule: 0.75pt solid #94a3b8;
+        }
+        .question-item {
+            break-inside: avoid;
+            page-break-inside: avoid;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    ${clone.outerHTML}
+    <script>
+        window.onload = function() {
+            setTimeout(function() {
                 window.focus();
                 window.print();
+            }, 600);
+        };
+    <\/script>
+</body>
+</html>`);
+                printWindow.document.close();
+            } else {
+                const originalTabTitle = document.title;
+                document.title = fileNameTitle;
+                window.focus();
+                window.print();
+                setTimeout(() => {
+                    document.title = originalTabTitle;
+                }, 1000);
             }
-        }
-
-        // =========================================================================
-        // 13. CONTOH AWAL SAAT HALAMAN PERTAMA DIBUKA
-        // =========================================================================
-        function generateSampleInitialQuestions() {
-            state.questions = {
-                pg: [
-                    {
-                        question: "Lambang sila pertama Pancasila adalah ....",
-                        options: ["Bintang", "Rantai", "Pohon beringin", "Kepala banteng"],
-                        correctIndex: 0,
-                        media: null
-                    },
-                    {
-                        question: "Saat teman sedang berdoa, sikap kita harus ....",
-                        options: ["Mengajaknya main", "Menghormati", "Berteriak keras", "Menertawakan"],
-                        correctIndex: 1,
-                        media: null
-                    },
-                    {
-                        question: "Contoh sikap rukun di sekolah adalah ....",
-                        options: ["Memilih teman", "Bertengkar", "Piket kelas bersama", "Mengejek teman"],
-                        correctIndex: 2,
-                        media: null
-                    },
-                    {
-                        question: "Memilih ketua kelas dengan musyawarah sesuai sila ke-....",
-                        options: ["Satu", "Dua", "Tiga", "Empat"],
-                        correctIndex: 3,
-                        media: null
-                    }
-                ],
-                isian: [
-                    {
-                        question: "Rantai adalah lambang Pancasila sila ke-....",
-                        answer: "Dua (2)",
-                        media: null
-                    },
-                    {
-                        question: "Menolong teman yang jatuh adalah perbuatan ....",
-                        answer: "Terpuji / baik",
-                        media: null
-                    }
-                ],
-                essay: [
-                    {
-                        question: "Tulis 2 contoh sikap rukun di sekolah!",
-                        answer: "1) Bermain bersama semua teman. 2) Piket kelas bersama.",
-                        media: null
-                    }
-                ]
-            };
-            renderExamPaper();
-            populateQuestionSelector();
         }
     </script>
 </body>
