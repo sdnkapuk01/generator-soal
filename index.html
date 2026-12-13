@@ -21,7 +21,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #f1f5f9;
+      background-color: #f5f5f4;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
@@ -29,7 +29,7 @@
     #loader {
       position: fixed;
       inset: 0;
-      background: linear-gradient(135deg, #1e3a8a 0%, #312e81 100%);
+      background: linear-gradient(135deg, #5c3a21 0%, #4a2e1a 100%);
       color: #ffffff;
       display: flex;
       flex-direction: column;
@@ -75,7 +75,7 @@
 
     .loader-sub {
       font-size: 0.8rem;
-      color: #bfdbfe;
+      color: #fde68a;
     }
 
     /* Frame Utama Layar Penuh */
@@ -104,9 +104,19 @@
   <iframe 
     id="gasAppFrame"
     src="https://script.google.com/macros/s/AKfycbxrUhuMTdMCEloTL0C0tSv92PSV8mGmtqbFqDYqZYUrPxhWIhF6pMM0iMRo66k6gFlA/exec"
-    allow="clipboard-read; clipboard-write; modals"
-    onload="document.getElementById('loader').classList.add('hidden')">
+    allow="clipboard-read; clipboard-write; modals; fullscreen"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads"
+    onload="hideLoader()">
   </iframe>
+
+  <script>
+    function hideLoader() {
+      const loader = document.getElementById('loader');
+      if (loader) loader.classList.add('hidden');
+    }
+    // Pengaman otomatis: sembunyikan layar loading maksimal 6 detik jika event onload iframe tertahan
+    setTimeout(hideLoader, 6000);
+  </script>
 
 </body>
 </html>
